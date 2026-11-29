@@ -8,7 +8,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 |---|---|---|
 | 0 | Plan: read the hotel repo, check the docs, decisions, file tree, draft evals | **Done**; open questions answered 2026-11-29 |
 | 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | **Done** |
-| 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | Not started |
+| 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | **Done** |
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | Not started |
 | 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | Not started |
 | 5 | Evals: cases, baseline, fixes, rerun | Not started |
@@ -24,6 +24,13 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 - The seed: **2,210 slots, about 700 to 750 booked** (it varies with the date), 28 patients, about 3,000 resources (1.2 MB of JSON), loaded into HAPI in 13 transactions in 3 to 5 s. HAPI answers `/metadata` about 25 s after start. Building the seed and its FHIR form took about 11 ms in Node on a first run. That is close to the Free plan's 10 ms CPU limit, so Phase 4 measures it in the Workers runtime.
 - **Bug found and fixed:** the seed's first hash (plain FNV-1a) gave near-identical numbers for ids that differ only at the end. The reference generator could reach only ~300 codes and looped forever. Fixed with MurmurHash3's final mixing step, a cap on retries, and a regression test.
 - npm 11 skipped the install scripts of `workerd`, `esbuild` and `protobufjs` (its new allowlist). The tests, the type generation and the build work without them, so nothing was approved.
+
+**Findings from Phase 2** (HAPI FHIR 8.12.0, default in-memory H2):
+- **The contract suite passes on 2 of 3 backends: 33/33 on `MemorySchedulingSystem` and 33/33 on HAPI FHIR** through `FhirSchedulingSystem`. The Demo HIS follows in Phase 4.
+- **10 parallel bookings of one slot: exactly 1 succeeded, 9 got `slot_taken`**, on the memory system and on HAPI. On HAPI the 9 losers left no patient record behind, because the new Patient is created inside the booking transaction. A harsher probe sends 10 raw transactions at once, all with `If-Match W/"1"`: HAPI answered one 200 and nine 409s, and created exactly one Appointment, in 3 out of 3 runs. H2 handled the contention, so the PostgreSQL fallback isn't needed.
+- The whole HAPI suite (contract plus probes, 46 tests) runs in about 7 s, and passed 3 times out of 3. It leaves HAPI holding today's demo clinic.
+- The adapter doesn't use `PractitionerRole?service=HealthcareService/…` from the brief. It loads the clinic's directory once per request with two searches: `PractitionerRole?active=true&_include=PractitionerRole:practitioner` and `Schedule?active=true`. It then reads each doctor's department from the role's specialty code in our department code system. That way it never assumes what a server named its HealthcareService resources, which is what makes "map local department codes" a real step for another hospital.
+- FHIR calls per operation: a free-slot lookup is 1 Slot search (plus the 2 directory searches on the first call of a request). A booking is: read the Slot, then one transaction.
 
 ---
 
@@ -201,26 +208,27 @@ About 5 calls for the booking turn and 3 for the search turn, well under the 32-
 
 ---
 
-## 6. The `SchedulingSystem` interface (sketch; finalized in Phase 2)
+## 6. The `SchedulingSystem` interface (built in Phase 2)
+
+The real thing, with every type documented, is [worker/scheduling/scheduling-system.ts](../worker/scheduling/scheduling-system.ts). In short:
 
 ```ts
 interface SchedulingSystem {
-  findDoctors(filter: { department?: DepartmentCode; gender?: "female" | "male"; language?: string; name?: string }): Promise<Doctor[]>;
-  findFreeSlots(query: { department?: DepartmentCode; doctorId?: string; from: string; to: string }): Promise<FreeSlot[]>; // ISO instants, nearest first
-  getSlot(slotId: string): Promise<SlotState | null>;
+  findDoctors(filter: DoctorFilter): Promise<Doctor[]>;                    // department, gender, language, name
+  findFreeSlots(query: FreeSlotQuery): Promise<FreeSlot[]>;               // department or doctor, [from, to), limit; nearest first
+  getSlot(slotId: string): Promise<SlotDetails | null>;
   findPatientsByPhone(phone: string): Promise<PatientRecord[]>;
-  countFutureAppointments(patientIds: string[], now: Date): Promise<number>;
   findAppointmentByReference(reference: string): Promise<AppointmentDetails | null>;
+  countUpcomingAppointments(patientIds: string[], now: Date): Promise<number>;
   bookAppointment(request: BookingRequest): Promise<BookingResult>;       // booked | slot_taken | slot_not_found
   cancelAppointment(appointmentId: string): Promise<CancelResult>;        // cancelled | already_cancelled | not_found | conflict
   rescheduleAppointment(appointmentId: string, newSlotId: string): Promise<RescheduleResult>;
-  // Staff dashboard
-  listAppointments(from: string, to: string): Promise<AppointmentDetails[]>;
-  listSlotSummaries(from: string, to: string): Promise<SlotSummary[]>;   // free/busy grid
 }
 ```
 
-The rules (confirmation, phone-in-message, abuse limit, matching names, Friday, past times) live in the tools, so every backend gets them for free. `FreeSlot` is the type you write the parser for in Phase 2: a Slot search Bundle, plus a map from Schedule to doctor, in; `FreeSlot[]` out.
+Versions and If-Match never appear in it: they are how the FHIR implementation keeps its promise ("of several bookings racing for one slot, exactly one succeeds"), and the memory implementation keeps the same promise by doing its check and its write with no `await` in between. The staff dashboard's methods (appointments per doctor, the free/busy grid) are added in Phase 4, with contract tests, when the dashboard needs them.
+
+The rules (confirmation, phone-in-message, abuse limit, matching names, Friday, past times) live in the tools (Phase 3), so every backend gets them for free.
 
 ---
 
@@ -295,22 +303,21 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   │   ├── dates.ts                  (P1) Riyadh calendar (from the hotel)
 │   │   ├── phone.ts                  (P1) normalization and masking (from the hotel)
 │   │   ├── reference-code.ts         (P1) SDC-XXXX
-│   │   ├── clinic-hours.ts           (P2) shifts, Fridays, past times
+│   │   ├── clinic-hours.ts           (P3) shifts, Fridays, past times (the tools' rules)
 │   │   ├── parts-of-day.ts           (P3) enum → time range
-│   │   ├── names.ts                  (P2) name normalization for patient matching
+│   │   ├── names.ts                  (P2) name normalization: doctor search, patient matching
 │   │   └── emergency.ts              (P3) keyword safety net
 │   ├── scheduling/
 │   │   ├── scheduling-system.ts      (P2) the interface and domain types
-│   │   ├── memory-scheduling-system.ts (P2)
-│   │   ├── fhir-scheduling-system.ts (P2)
+│   │   ├── doctor-filter.ts          (P2) department, gender, language, name filters
+│   │   ├── memory-scheduling-system.ts (P2) + its contract test
+│   │   ├── fhir-scheduling-system.ts (P2) directory, searches, the three transactions
 │   │   ├── fhir/
-│   │   │   ├── client.ts             (P2) read, search, transaction, If-Match, OperationOutcome
-│   │   │   ├── free-slots.ts         (P2) Slot search Bundle → FreeSlot[]   ← written by you
-│   │   │   ├── mapping.ts            (P2) FHIR ↔ domain
+│   │   │   ├── client.ts             (P2) read, search, paging, transaction, If-Match, OperationOutcome
+│   │   │   ├── free-slots.ts         (P2) Slot search Bundle → FreeSlot[] (written by Claude at your request)
+│   │   │   ├── mapping.ts            (P2) FHIR ↔ domain, the resources we write
 │   │   │   └── logging-fetch.ts      (P4) fetch decorator for the integration log
-│   │   ├── scheduling.contract.ts    (P2) the shared suite
-│   │   ├── *.contract.test.ts        (P2) memory, HAPI; (P4) Demo HIS
-│   │   └── concurrency.test.ts       (P2) HAPI; (P4) Demo HIS
+│   │   └── scheduling.contract.ts    (P2) the shared suite, concurrency test included
 │   ├── tools/                        (P3) args, tool-types, shared-failures, one file per tool
 │   ├── ai/                           (P3) agent, gemini, system-prompt, tool-declarations
 │   ├── data/                         (P3) clinic-kb, tickets, conversations; (P4) integration-log, reset
@@ -333,11 +340,12 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 ├── scripts/
 │   ├── fhir-http.ts                  (P1) base URL and POST helper for the scripts
 │   ├── wait-for-fhir.ts              (P1) polls GET /fhir/metadata until 200
+│   ├── load-clinic.ts                (P2) $expunge and load-the-clinic, shared by the seed script and the tests
 │   ├── seed-hapi.ts                  (P1) loads the seed into HAPI; --reset wipes it first
 │   ├── try-tool.ts                   (P3)
 │   └── chat-cli.ts                   (P3) --backend=memory|hapi
 ├── test/                             (P1) migrations for the test databases, env types
-│   └── hapi/                         (P1) probe tests against HAPI; (P2) contract and concurrency tests on HAPI
+│   └── hapi/                         (P1) probe tests against HAPI; (P2) the contract suite on HAPI
 └── evals/                            (P5) cases.json, checks.ts, run.ts, results-baseline.md, results.md
 ```
 
@@ -500,3 +508,4 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | 2026-11-29 | Phase 0 plan written. Decisions 1 to 17 proposed. |
 | 2026-11-29 | Open questions answered (section 15): HAPI `v8.12.0-2`, names `ai-clinic-receptionist` / `clinic-receptionist` / `clinic-demo-his`, Free plan only, HAPI probe tests in Phase 1, n8n dropped, clinic hours confirmed. |
 | 2026-11-29 | Phase 1. FHIR types and codes live in a top-level `fhir/` folder, shared by the receptionist, the seed and the Demo HIS, and were written now because the seed needs them. HAPI tests run in Node (`vitest.hapi.config.ts`). HAPI's search-result cache is turned off (`reuse_cached_search_results_millis: 0`) after a probe showed it serves stale slots. Seed patients are drawn from fixed pools (children for Pediatrics, women for OB/GYN). Four seed appointments have fixed references for the evals and docs. |
+| 2026-11-29 | Phase 2. The interface hides versions and If-Match: each write method reads what it needs and sends one transaction, and retries a booking once after a conflict. The FHIR implementation loads the doctor directory (roles, practitioners, schedules) once per instance, i.e. once per chat turn. Doctor filters run in code, because FHIR's `name` search can't match "ليلى" or "al harbi". `BookingRequest.patient` is `{ kind: "existing", record }` or `{ kind: "new", name, phone }`. The staff dashboard's methods wait for Phase 4. The HAPI test files run one after another (`fileParallelism: false`), because the contract suite wipes the shared server. `parseFreeSlots` was written by Claude, at your request. |

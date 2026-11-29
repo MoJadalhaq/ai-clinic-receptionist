@@ -41,6 +41,15 @@ export function riyadhInstant(date: string, time: string): string {
   return `${date}T${time}:00${RIYADH_OFFSET}`;
 }
 
+/**
+ * The Riyadh date and time of an instant written with any offset:
+ * "2026-12-10T13:40:00Z" and "2026-12-10T16:40:00+03:00" both give { date: "2026-12-10", time: "16:40" }.
+ */
+export function riyadhDateAndTime(instant: string): { date: string; time: string } {
+  const moment = new Date(instant);
+  return { date: riyadhToday(moment), time: riyadhClock(moment) };
+}
+
 const ISO_DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** True only for a real calendar date written as 'YYYY-MM-DD'. */

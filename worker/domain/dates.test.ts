@@ -5,6 +5,7 @@ import {
   FRIDAY,
   isIsoDate,
   nextWeekday,
+  riyadhDateAndTime,
   riyadhInstant,
   riyadhToday,
   THURSDAY,
@@ -72,6 +73,17 @@ describe("nextWeekday", () => {
 
   it("goes to next week when the weekday has just passed", () => {
     expect(nextWeekday("2026-11-13", THURSDAY)).toBe("2026-11-19"); // from a Friday
+  });
+});
+
+describe("riyadhDateAndTime", () => {
+  it("reads an instant in any offset as Riyadh date and time", () => {
+    expect(riyadhDateAndTime("2026-12-10T16:40:00+03:00")).toEqual({ date: "2026-12-10", time: "16:40" });
+    expect(riyadhDateAndTime("2026-12-10T13:40:00Z")).toEqual({ date: "2026-12-10", time: "16:40" });
+  });
+
+  it("moves late UTC evenings to the next Riyadh day", () => {
+    expect(riyadhDateAndTime("2026-12-10T22:15:00Z")).toEqual({ date: "2026-12-11", time: "01:15" });
   });
 });
 

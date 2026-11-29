@@ -251,6 +251,27 @@ describe.skipIf(!runTests)("HAPI FHIR probes", () => {
     });
   });
 
+  describe("the booking transaction under contention", () => {
+    it("lets exactly one of 10 simultaneous transactions with the same version through; the rest get 409", async () => {
+      // Harsher than the contract test: no reads in between, all 10 carry If-Match W/"1" and arrive
+      // together, so HAPI itself must pick one winner and refuse the rest.
+      const slotId = `probe-${RUN_ID}-slot-race`;
+      await putSlot(slotId); // version 1
+      const references = Array.from({ length: 10 }, (_, index) => `PROBE-${RUN_ID}-RACE-${index}`);
+
+      const responses = await Promise.all(references.map((reference) => fhir("POST", "", { body: bookingTransaction(reference, slotId, "1") })));
+
+      const statuses = responses.map((response) => response.status).sort();
+      expect(statuses, JSON.stringify(responses.map((response) => response.body?.issue?.[0]?.diagnostics ?? "ok"))).toEqual([
+        200, 409, 409, 409, 409, 409, 409, 409, 409, 409,
+      ]);
+      const created = await Promise.all(references.map(appointmentsWithReference));
+      expect(created.flat()).toHaveLength(1);
+      const slotNow = await fhir("GET", `Slot/${slotId}`);
+      expect(slotNow.body).toMatchObject({ status: "busy", meta: { versionId: "2" } });
+    });
+  });
+
   describe("search freshness", () => {
     it("sees a write in the very next identical search (cached search reuse is off)", async () => {
       const slotId = `probe-${RUN_ID}-slot-fresh-search`;

@@ -8,6 +8,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/hapi/**/*.test.ts"],
+    // One HAPI server is shared: the contract suite wipes it, so test files must not overlap.
+    fileParallelism: false,
     // HAPI is a Java server: the first requests after start-up can be slow.
     testTimeout: 30_000,
     hookTimeout: 60_000,
