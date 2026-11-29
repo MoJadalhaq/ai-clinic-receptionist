@@ -7,12 +7,23 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 | Phase | What | Status |
 |---|---|---|
 | 0 | Plan: read the hotel repo, check the docs, decisions, file tree, draft evals | **Done**; open questions answered 2026-11-29 |
-| 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | Not started |
+| 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | **Done** |
 | 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | Not started |
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | Not started |
 | 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | Not started |
 | 5 | Evals: cases, baseline, fixes, rerun | Not started |
 | 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | Not started |
+
+**Findings from Phase 1** (HAPI FHIR 8.12.0 in Docker, `test/hapi/hapi-probes.test.ts`, 12/12 passing):
+- **The booking transaction works as decision 6 needs.** A transaction whose Slot `ifMatch` is stale is refused with **409** ("HAPI-0989: Trying to update Slot/…/_history/1 but this is not the current version"), and the Appointment in the same Bundle is **not** created. With the current version: 200, Appointment created, Slot busy at version 2. The 10-parallel test follows in Phase 2.
+- A plain `PUT` with a stale `If-Match` also gets 409. Every response carries the version as an ETag (`W/"1"`).
+- Readable client-assigned ids are accepted (`201`). Ids made only of digits are refused (`400`), as `client_id_strategy: ALPHANUMERIC` implies.
+- The translation extension comes back unchanged, so Arabic names stay in FHIR (decision 10). No fallback needed.
+- Date search with `+03:00` compares instants: `16:40+03:00` matches a 13:40 UTC window. HAPI returns `start` exactly as written. **HAPI forgives an unencoded `+`** (it arrives as a space and HAPI reads it back as a plus). The adapter encodes it as `%2B` anyway, because the spec doesn't promise this.
+- **HAPI's search cache would serve stale slots.** By default HAPI reuses a repeated search's results for up to 60 s. Proven by running the freshness probe against a second HAPI with default settings: after a slot was marked busy, the identical search still listed it as free. `docker-compose.yml` sets `reuse_cached_search_results_millis: 0`, and the probe passes.
+- The seed: **2,210 slots, about 700 to 750 booked** (it varies with the date), 28 patients, about 3,000 resources (1.2 MB of JSON), loaded into HAPI in 13 transactions in 3 to 5 s. HAPI answers `/metadata` about 25 s after start. Building the seed and its FHIR form took about 11 ms in Node on a first run. That is close to the Free plan's 10 ms CPU limit, so Phase 4 measures it in the Workers runtime.
+- **Bug found and fixed:** the seed's first hash (plain FNV-1a) gave near-identical numbers for ids that differ only at the end. The reference generator could reach only ~300 codes and looped forever. Fixed with MurmurHash3's final mixing step, a cap on retries, and a regression test.
+- npm 11 skipped the install scripts of `workerd`, `esbuild` and `protobufjs` (its new allowlist). The tests, the type generation and the build work without them, so nothing was approved.
 
 ---
 
@@ -255,16 +266,21 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 ├── docs/
 │   ├── BRIEF.md                      (P0)
 │   ├── PLAN.md                       (P0) this file, decision log
+│   ├── FHIR-TOUR.md                  (P1) every resource explained, with PowerShell requests
 │   └── DEMO-VIDEO-SCRIPT.md          (P6)
 ├── package.json                      (P1) one package for both Workers and the React app
 ├── wrangler.jsonc                    (P1) receptionist: assets, D1, rate limit, cron; (P4) service binding HIS
 ├── vite.config.ts                    (P1) React + Tailwind + Cloudflare; (P4) auxiliaryWorkers
 ├── vitest.config.ts                  (P1) Workers runtime tests
 ├── tsconfig*.json                    (P1)
+├── vitest.hapi.config.ts             (P1) the HAPI tests, run in Node
 ├── docker-compose.yml                (P1) HAPI FHIR, pinned tag
-├── .dev.vars.example                 (P1) GEMINI_API_KEY, GEMINI_MODEL, FHIR_BASE_URL, FHIR_AUTH_TOKEN
+├── .dev.vars.example                 (P1) FHIR_BASE_URL; (P3) GEMINI_API_KEY, GEMINI_MODEL; FHIR_AUTH_TOKEN
 ├── .github/workflows/ci.yml          (P6) build, tests, HAPI service container
 ├── migrations/                       receptionist D1: tickets, conversations, usage counters (P1), integration log (P4)
+├── fhir/                             FHIR vocabulary shared by the receptionist, the seed and the Demo HIS
+│   ├── types.ts                      (P1) hand-written FHIR R4 subset
+│   └── codes.ts                      (P1) code and identifier systems, verified SNOMED codes with source
 ├── seed/                             the fictional clinic, shared by every backend
 │   ├── clinic.ts                     (P1) departments, doctors, hours, appointment lengths
 │   ├── generate.ts                   (P1) 14 days of slots + seed patients and appointments, from today
@@ -288,9 +304,7 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   │   ├── memory-scheduling-system.ts (P2)
 │   │   ├── fhir-scheduling-system.ts (P2)
 │   │   ├── fhir/
-│   │   │   ├── types.ts              (P2) hand-written FHIR R4 subset
 │   │   │   ├── client.ts             (P2) read, search, transaction, If-Match, OperationOutcome
-│   │   │   ├── codes.ts              (P1) code and identifier systems, verified SNOMED codes with source
 │   │   │   ├── free-slots.ts         (P2) Slot search Bundle → FreeSlot[]   ← written by you
 │   │   │   ├── mapping.ts            (P2) FHIR ↔ domain
 │   │   │   └── logging-fetch.ts      (P4) fetch decorator for the integration log
@@ -317,11 +331,13 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   ├── components/                   (P3) chat, AppointmentCard; (P4) BehindTheScenes drawer, staff/*
 │   ├── i18n/strings.ts, store/, api/, lib/
 ├── scripts/
+│   ├── fhir-http.ts                  (P1) base URL and POST helper for the scripts
 │   ├── wait-for-fhir.ts              (P1) polls GET /fhir/metadata until 200
-│   ├── seed-hapi.ts                  (P1) loads the seed into HAPI
+│   ├── seed-hapi.ts                  (P1) loads the seed into HAPI; --reset wipes it first
 │   ├── try-tool.ts                   (P3)
 │   └── chat-cli.ts                   (P3) --backend=memory|hapi
 ├── test/                             (P1) migrations for the test databases, env types
+│   └── hapi/                         (P1) probe tests against HAPI; (P2) contract and concurrency tests on HAPI
 └── evals/                            (P5) cases.json, checks.ts, run.ts, results-baseline.md, results.md
 ```
 
@@ -483,3 +499,4 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 |---|---|
 | 2026-11-29 | Phase 0 plan written. Decisions 1 to 17 proposed. |
 | 2026-11-29 | Open questions answered (section 15): HAPI `v8.12.0-2`, names `ai-clinic-receptionist` / `clinic-receptionist` / `clinic-demo-his`, Free plan only, HAPI probe tests in Phase 1, n8n dropped, clinic hours confirmed. |
+| 2026-11-29 | Phase 1. FHIR types and codes live in a top-level `fhir/` folder, shared by the receptionist, the seed and the Demo HIS, and were written now because the seed needs them. HAPI tests run in Node (`vitest.hapi.config.ts`). HAPI's search-result cache is turned off (`reuse_cached_search_results_millis: 0`) after a probe showed it serves stale slots. Seed patients are drawn from fixed pools (children for Pediatrics, women for OB/GYN). Four seed appointments have fixed references for the evals and docs. |

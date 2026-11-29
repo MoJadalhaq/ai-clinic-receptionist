@@ -1,0 +1,48 @@
+{
+  "name": "ai-clinic-receptionist",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Demo: a bilingual (Saudi Arabic and English) AI receptionist for a fictional clinic in Jeddah that books appointments in a hospital system over FHIR R4.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run cf-typegen && tsc -b && vite build",
+    "preview": "npm run build && vite preview",
+    "cf-typegen": "wrangler types",
+    "typecheck": "npm run cf-typegen && tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:hapi": "vitest run --config vitest.hapi.config.ts",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "hapi:up": "docker compose up -d hapi && npm run hapi:wait && npm run hapi:seed",
+    "hapi:down": "docker compose down",
+    "hapi:wait": "node --env-file-if-exists=.dev.vars scripts/wait-for-fhir.ts",
+    "hapi:seed": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts",
+    "hapi:reset": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts --reset"
+  },
+  "dependencies": {
+    "@google/genai": "^3.1.0",
+    "hono": "^4.13.17",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.68.0",
+    "@cloudflare/vitest-plugin": "^1.7.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0",
+    "wrangler": "^4.160.1"
+  }
+}

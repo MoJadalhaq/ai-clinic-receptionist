@@ -1,0 +1,8 @@
+# Local settings for development.
+# Copy this file to `.dev.vars` and fill it in. `.dev.vars` is git-ignored: never commit it.
+# In production, secrets are set with `npx wrangler secret put <NAME>` instead.
+
+# The FHIR server the scripts and the HAPI tests talk to. Default: HAPI FHIR from docker-compose.yml.
+FHIR_BASE_URL=http://localhost:8080/fhir
+
+# (Phase 3 adds GEMINI_API_KEY and GEMINI_MODEL here.)

@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* The full theme (light and dark, motion) comes over from the hotel UI in Phase 3. */
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+}

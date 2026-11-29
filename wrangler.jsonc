@@ -1,0 +1,40 @@
+/**
+ * Cloudflare Worker configuration for the receptionist.
+ * One Worker serves both the built React app (static assets) and the /api routes.
+ * The Demo HIS (the fictional hospital system) is a second Worker, added in Phase 4.
+ * Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "clinic-receptionist",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-10",
+	// Custom domain: Cloudflare creates the DNS record and HTTPS certificate on deploy (Phase 6).
+	"routes": [{ "pattern": "clinic.jadalhaq.com", "custom_domain": true }],
+	// The *.workers.dev address is off, so the demo is only served from the custom domain.
+	"workers_dev": false,
+	"preview_urls": false,
+	"assets": {
+		// Unknown paths such as /staff get index.html, so the React app can handle its own pages.
+		"not_found_handling": "single-page-application",
+		// Without this, opening an /api URL in a browser tab counts as page navigation
+		// and would get index.html instead of reaching the Worker.
+		"run_worker_first": ["/api/*"]
+	},
+	"d1_databases": [
+		{
+			// The receptionist's own data: handoff tickets, the chat log and usage counters.
+			// Patients, slots and appointments are NOT here: they live in the hospital system (docs/PLAN.md, decision 1).
+			"binding": "DB",
+			"database_name": "clinic-receptionist-db",
+			// Placeholder: local development ignores it. Replaced with the real id when the
+			// database is created on Cloudflare in Phase 6.
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

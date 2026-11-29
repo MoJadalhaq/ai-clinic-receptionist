@@ -1,0 +1,25 @@
+# HAPI FHIR, the open-source reference FHIR server, for local development and the HAPI tests.
+#
+#   npm run hapi:up      start it, wait until it answers, load the demo clinic
+#   npm run hapi:down    stop it (all data is gone: it lives in memory)
+#
+# Start Docker Desktop first. HAPI is a Java server and takes a minute or so to start.
+# Settings are environment variables named after the keys in HAPI's application.yaml:
+# https://github.com/hapifhir/hapi-fhir-jpaserver-starter/blob/image/v8.12.0-2/src/main/resources/application.yaml
+services:
+  hapi:
+    # Pinned, never `latest` (docs/PLAN.md, decision 4). v9.0.0-1 exists but was 3 days old when chosen.
+    image: hapiproject/hapi:v8.12.0-2
+    ports:
+      - "8080:8080"
+    environment:
+      hapi.fhir.fhir_version: R4
+      # Accept readable ids we choose ourselves (Practitioner/dr-derm-1). ALPHANUMERIC is the default,
+      # written out because the seed depends on it: such ids must contain at least one letter.
+      hapi.fhir.client_id_strategy: ALPHANUMERIC
+      # HAPI can answer a repeated search from a cache for up to 60 s. A slot search right after a
+      # booking must see the booking, so the cache is off. test/hapi proves the effect.
+      hapi.fhir.reuse_cached_search_results_millis: 0
+      # Lets `npm run hapi:reset` and the test suites wipe the server with $expunge.
+      hapi.fhir.expunge_enabled: "true"
+      hapi.fhir.allow_multiple_delete: "true"
