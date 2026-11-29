@@ -6,7 +6,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Plan: read the hotel repo, check the docs, decisions, file tree, draft evals | **Done, waiting for go-ahead** |
+| 0 | Plan: read the hotel repo, check the docs, decisions, file tree, draft evals | **Done**; open questions answered 2026-11-29 |
 | 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | Not started |
 | 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | Not started |
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | Not started |
@@ -64,7 +64,7 @@ These findings confirm or change parts of the brief. Where a page couldn't be re
 - Triggers aren't documented on the SQL statements page (the pricing FAQ mentions creating them), and `RAISE(ABORT)` isn't documented at all. Phase 4 tests it before relying on it.
 
 **HAPI FHIR** ([JPA starter README](https://github.com/hapifhir/hapi-fhir-jpaserver-starter), [releases](https://github.com/hapifhir/hapi-fhir-jpaserver-starter/releases), [application.yaml at image/v8.12.0-2](https://raw.githubusercontent.com/hapifhir/hapi-fhir-jpaserver-starter/image/v8.12.0-2/src/main/resources/application.yaml), [JPA configuration docs](https://hapifhir.io/hapi-fhir/docs/server_jpa/configuration.html), [REST operations](https://hapifhir.io/hapi-fhir/docs/server_plain/rest_operations.html))
-- Image tags: `v9.0.0-1` (released 26 Nov 2026, now `latest`, a new major version on Spring Boot 4), `v8.12.0-2` (2 Oct 2026), `v8.12.0-1` (2 Sep 2026). `-tomcat` variants also exist. **Recommendation: pin `hapiproject/hapi:v8.12.0-2`** (open question 1).
+- Image tags: `v9.0.0-1` (released 26 Nov 2026, now `latest`, a new major version on Spring Boot 4), `v8.12.0-2` (2 Oct 2026), `v8.12.0-1` (2 Sep 2026). `-tomcat` variants also exist. **Pinned: `hapiproject/hapi:v8.12.0-2`** (decided 2026-11-29).
 - Base URL `http://localhost:8080/fhir/`. Settings go in as environment variables named like the YAML keys: `-e hapi.fhir.xxx=...`.
 - The default database is **in-memory H2** (`jdbc:h2:mem:test_mem`), so all data is gone when the container restarts. The seed script runs after every start.
 - `client_id_strategy` defaults to `ALPHANUMERIC` (commented out in the file, so it's the built-in default). Readable IDs like `dr-derm-1` should be accepted. The rule that purely numeric client IDs are refused isn't in the docs I could read, so a probe test checks it. `expunge_enabled` and `allow_multiple_delete` are off unless set (we turn them on for test resets).
@@ -115,7 +115,7 @@ These findings confirm or change parts of the brief. Where a page couldn't be re
 - **Transactions:** a Bundle is checked in code, then written in **one `batch()`**, which D1 runs as a SQL transaction. The version check must happen inside that batch, otherwise two requests could pass the check together. Plan A: each update sets `version_id` to the expected version + 1, and a trigger aborts when the stored version isn't exactly one less. Phase 4 first proves with a test that a trigger with `RAISE(ABORT)` works on D1. If it doesn't, I'll tell you and propose the alternative (a guard statement inside the batch, or a Durable Object).
 - **Honest CapabilityStatement** listing only the resource types, interactions, search parameters and `_include` values we implement. Anything else gets a 400 with an OperationOutcome.
 - **Reset:** an admin route `POST /admin/reset`, reachable only through the binding like everything else. One cron on the receptionist calls it nightly, and the staff Reset button calls it too.
-- **Free-tier watch points:** a full reseed writes roughly 5,000 D1 rows (about 2,300 slots deleted and re-inserted), so the Reset button gets a global daily cap (draft: 10 a day). Generating ~2,300 slots may also be close to the 10 ms CPU limit for a cron run on the Free plan. Phase 4 measures it; the options are in open question 3.
+- **Free-tier watch points:** a full reseed writes roughly 5,000 D1 rows (about 2,300 slots deleted and re-inserted), so the Reset button gets a global daily cap (draft: 10 a day). Generating ~2,300 slots may also be close to the 10 ms CPU limit for a cron run on the Free plan. Phase 4 measures it. **The demo stays on the Free plan** (decided 2026-11-29): if a limit is hit, the demo shrinks to fit (fewer slots or doctors, a chunked reseed, fewer fields per response) rather than moving to Workers Paid.
 - **Alternative considered, hosting real HAPI** (a VM or a container platform): the live demo would run the reference server itself, which is a stronger story. But it means a JVM running 24/7, a public FHIR endpoint to secure, cold starts on scale-to-zero platforms, and leaving the free tier. The Demo HIS stays free, and the contract suite is what proves the two behave the same. **I recommend the Demo HIS.**
 
 **6. No double bookings: transactions with `If-Match`.** Agree, with three additions:
@@ -144,7 +144,7 @@ Bundles:
 10. **Arabic names.** First choice: the translation extension on `HealthcareService.name` and `Practitioner.name[0].text`, with a probe test that HAPI keeps it. Fallback, which I'd tell you about: Arabic labels in the clinic knowledge base, keyed by ID.
 11. **Integration log.** The `fetch` decorator (decision 3) collects the turn's calls in memory. They go back to the browser with the chat reply, which is what fills the Behind-the-scenes drawer, so there's no extra endpoint and no polling. They're also written to D1 in one batch after the response (`waitUntil`) for the staff dashboard. Masked: patient names, phone numbers in bodies and in query strings (`Patient?phone=`), and patient `display` texts. Doctors' names stay, as public directory data. Rows older than 7 days are deleted nightly.
 12. **Emergency check.** Runs before the model on every message. Arabic text is normalized first (alef forms, ta marbuta, alef maqsura, tatweel and diacritics removed; digits normalized). A match returns a fixed bilingual message with 911, 997 and the nearest emergency room, plus a high-urgency `emergency` ticket, and no model call. It errs towards over-triggering, and the fixed message ends with "if this isn't an emergency, tell me and I'll help you book". It is a safety net, not triage, and the docs will say so.
-13. **Clinic hours and parts of day (draft).** Saturday to Thursday, morning shift 08:00–13:00, evening shift 16:00–22:00, closed Friday. The model maps the patient's words to an enum, and code maps the enum to a time range clipped to clinic hours:
+13. **Clinic hours and parts of day** (confirmed 2026-11-29). Saturday to Thursday, morning shift 08:00–13:00, evening shift 16:00–22:00, closed Friday. The model maps the patient's words to an enum, and code maps the enum to a time range clipped to clinic hours:
 
     | Words | Enum | Range |
     |---|---|---|
@@ -160,7 +160,7 @@ Bundles:
 14. **Appointment lengths:** GP 15 min; Pediatrics, Dermatology, OB/GYN and ENT 20 min; Dentistry 30 min.
 15. **Patient matching.** `Patient?phone=` with the number in E.164 form. A patient is reused only when the normalized name matches (case, spacing, Arabic letter forms). An Arabic and a Latin spelling of the same name won't match: that creates a new Patient and is flagged, and the docs list it as a known limitation. Real systems match on MRN or national ID with verification.
 16. **No new npm dependencies are planned.** The FHIR client is a small hand-written wrapper over `fetch`, and the FHIR types are a hand-written subset (about 150 lines). That's easier to read than a generated type package, and it shows exactly which fields we use.
-17. **Dropped from the hotel:** the n8n webhook (not in the brief; easy to bring back, open question 5), room pricing and VAT maths, and the room availability SQL.
+17. **Dropped from the hotel:** the n8n webhook (not in the brief; dropped 2026-11-29, easy to bring back), room pricing and VAT maths, and the room availability SQL.
 
 ---
 
@@ -355,7 +355,7 @@ Unit tests sit next to the code they test (`*.test.ts`), as in the hotel repo.
 **Drop:**
 - `worker/data/hotel-kb.ts`, `seed.ts`, `repository.ts`, `d1-repository.ts`, `memory-repository.ts`, `repository.contract.ts`: the *pattern* is reused for `SchedulingSystem`, the code isn't.
 - `worker/domain/availability.ts`, `pricing.ts`; `worker/tools/check-availability.ts`, `create-booking-hold.ts`, `get-hotel-info.ts` (replaced).
-- `worker/integrations/n8n.ts` (open question 5).
+- `worker/integrations/n8n.ts` (dropped 2026-11-29).
 - `scripts/local-db.ts`, `seed-local.ts`, `seed-sql.ts` (the hospital data no longer lives in the receptionist's D1).
 - Hotel images and hotel eval cases.
 
@@ -374,7 +374,7 @@ The same as the hotel repo: `hono`, `@google/genai`, `react`, `react-dom`, `zust
 **Phase 1: foundation and FHIR basics.**
 - Copy and rebrand the base. Tests green.
 - `docker-compose.yml` with HAPI, `scripts/wait-for-fhir.ts`, the `seed/` module, `scripts/seed-hapi.ts`.
-- **Probe tests against HAPI**, before anything depends on them (a proposed change, open question 4):
+- **Probe tests against HAPI**, before anything depends on them (moved here from Phase 2, agreed 2026-11-29):
   1. Client-assigned readable IDs are accepted.
   2. The translation extension comes back unchanged.
   3. Date search with a `+03:00` offset works.
@@ -454,7 +454,7 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | Risk | Mitigation |
 |---|---|
 | HAPI doesn't roll back a transaction on a stale `ifMatch`, or misbehaves under 10 parallel requests on H2 | Phase 1 probe test, Phase 2 concurrency test; stop and report before working around it |
-| Free plan, 10 ms CPU: nightly reseed (~2,300 slots) or the dashboard parsing a week of slots | Measure in Phase 4; trim fields with `_elements`, chunk the reseed, or upgrade (open question 3) |
+| Free plan, 10 ms CPU: nightly reseed (~2,300 slots) or the dashboard parsing a week of slots | Measure in Phase 4; trim fields with `_elements`, chunk the reseed, or shrink the demo. The Free plan is a hard limit |
 | D1 free writes (100,000 rows a day): each reseed writes ~5,000 rows | One row per slot (no index tables), a global daily cap on the Reset button |
 | 32 Worker invocations per request through the binding | About 5 FHIR calls per booking turn; a per-turn budget in the logging fetch |
 | The service binding to an auxiliary Worker in `vite dev` isn't documented | Phase 4 probe; fallback: `wrangler dev` for the HIS |
@@ -466,14 +466,14 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 
 ---
 
-## 15. Open questions
+## 15. Decisions on the open questions (answered 2026-11-29)
 
-1. **HAPI version.** Pin `v8.12.0-2` (recommended) or the 3-day-old `v9.0.0-1`?
-2. **Names.** GitHub repository name? My suggestion: repo `ai-clinic-receptionist`; Workers `clinic-receptionist` and `clinic-demo-his`; D1 databases `clinic-receptionist-db` and `clinic-demo-his-db`.
-3. **Free or Paid Workers plan** if the 10 ms CPU limit bites on the reseed or the dashboard. I'll measure first and try to stay on Free (fewer slots, chunked reseed). Would $5/month for Workers Paid be acceptable as a last resort?
-4. **Phase 1 probe tests.** OK to move the HAPI checks (IDs, translation extension, date search, stale `ifMatch` rollback) into Phase 1, so the riskiest assumption is tested on day one?
-5. **n8n webhook.** Drop it (recommended, not in the brief) or keep it like the hotel?
-6. **Clinic hours.** Are 08:00–13:00 and 16:00–22:00, and the parts-of-day table in decision 13, right for the story you want to tell?
+1. **HAPI version:** pin `hapiproject/hapi:v8.12.0-2`. Revisit `v9.x` after its first patch release.
+2. **Names:** GitHub repository and npm package `ai-clinic-receptionist`; Workers `clinic-receptionist` and `clinic-demo-his`; D1 databases `clinic-receptionist-db` and `clinic-demo-his-db`.
+3. **Workers plan: Free only.** If the 10 ms CPU limit or the D1 daily writes are exceeded, the demo shrinks to fit (fewer slots or doctors, a chunked reseed, fewer fields per response). Workers Paid is not an option.
+4. **HAPI probe tests move into Phase 1**: readable client IDs, the translation extension, date search with `+03:00`, and a stale `ifMatch` cancelling the whole transaction.
+5. **n8n webhook: dropped.**
+6. **Clinic hours and parts of day:** the draft in decision 13 is confirmed.
 
 ---
 
@@ -481,4 +481,5 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 
 | Date | Decision |
 |---|---|
-| 2026-11-29 | Phase 0 plan written. Decisions 1 to 17 proposed; waiting for answers to the open questions. |
+| 2026-11-29 | Phase 0 plan written. Decisions 1 to 17 proposed. |
+| 2026-11-29 | Open questions answered (section 15): HAPI `v8.12.0-2`, names `ai-clinic-receptionist` / `clinic-receptionist` / `clinic-demo-his`, Free plan only, HAPI probe tests in Phase 1, n8n dropped, clinic hours confirmed. |
