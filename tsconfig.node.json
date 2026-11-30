@@ -5,7 +5,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "es2023",
     "lib": ["ES2023"],
-    "types": ["node"],
+    // The scripts import Worker code (the D1 ticket store), so they need the Worker types too.
+    "types": ["node", "./worker-configuration.d.ts"],
     "skipLibCheck": true,
 
     /* Bundler mode */

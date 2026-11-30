@@ -33,6 +33,29 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	"vars": {
+		// Not secrets, so they live here. `.dev.vars` can override them locally.
+		// Same model as the hotel demo; still stable with no shutdown date (checked 2026-11-29).
+		"GEMINI_MODEL": "gemini-3.5-flash-lite",
+		// MINIMAL, LOW, MEDIUM or HIGH. Empty means the model's default.
+		"GEMINI_THINKING_LEVEL": "",
+		// The FHIR server to book in. Locally: HAPI in Docker, set in .dev.vars.
+		// Phase 4 adds the Demo HIS through a service binding for the live site.
+		"FHIR_BASE_URL": "",
+		// Daily budget that keeps the public demo inside Gemini's free tier. A patient message costs
+		// about 2 to 3 model calls, so 150 messages is roughly 400 calls.
+		"DAILY_MESSAGES_PER_VISITOR": 30,
+		"DAILY_MESSAGES_TOTAL": 150
+	},
+	// GEMINI_API_KEY is a secret: `.dev.vars` locally, `npx wrangler secret put GEMINI_API_KEY` in production.
+	"ratelimits": [
+		{
+			// Burst limit for /api/chat: 6 messages per minute per visitor, counted per Cloudflare location.
+			"name": "CHAT_RATE_LIMITER",
+			"namespace_id": "4201",
+			"simple": { "limit": 6, "period": 60 }
+		}
+	],
 	"observability": {
 		"enabled": true
 	},

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { CLINIC } from "../seed/clinic.ts";
 import { riyadhToday } from "./domain/dates.ts";
+import { chat } from "./routes/chat.ts";
 
 // `Env` is generated from wrangler.jsonc by `npm run cf-typegen`. It lists the bindings (here: DB).
 export const app = new Hono<{ Bindings: Env }>();
@@ -22,6 +23,8 @@ app.get("/api/health", async (c) => {
     return c.json({ ok: false, today, error: "database_not_ready", hint: "Run `npm run db:migrate`." }, 503);
   }
 });
+
+app.route("/api/chat", chat);
 
 // Any other /api path gets a JSON 404, so an API client never receives the React page by mistake.
 app.all("/api/*", (c) => c.json({ ok: false, error: "not_found" }, 404));

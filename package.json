@@ -12,7 +12,7 @@
     "dev": "vite",
     "build": "npm run cf-typegen && tsc -b && vite build",
     "preview": "npm run build && vite preview",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --strict-vars=false",
     "typecheck": "npm run cf-typegen && tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -22,7 +22,9 @@
     "hapi:down": "docker compose down",
     "hapi:wait": "node --env-file-if-exists=.dev.vars scripts/wait-for-fhir.ts",
     "hapi:seed": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts",
-    "hapi:reset": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts --reset"
+    "hapi:reset": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts --reset",
+    "chat": "node --env-file-if-exists=.dev.vars scripts/chat-cli.ts",
+    "tool": "node --env-file-if-exists=.dev.vars scripts/try-tool.ts"
   },
   "dependencies": {
     "@google/genai": "^3.1.0",

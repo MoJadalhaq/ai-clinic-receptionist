@@ -20,6 +20,27 @@ export const HANDOFF_REASONS = [
 ] as const;
 export type HandoffReason = (typeof HANDOFF_REASONS)[number];
 
+export interface Ticket {
+  id: number;
+  /** Chat session that raised it; null when created by hand. */
+  sessionId: string | null;
+  reason: HandoffReason;
+  urgency: Urgency;
+  /** Short summaries in both languages, so any staff member can act without reading the chat. */
+  summaryEn: string;
+  summaryAr: string;
+  patientName: string | null;
+  phone: string | null;
+  appointmentReference: string | null;
+  /** Flags added by code, not the AI, e.g. "this phone number belongs to a different name". */
+  notes: string | null;
+  language: Language;
+  status: TicketStatus;
+  /** UTC, ISO 8601. */
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
 /** The clinic's six departments, as codes in our local code system (fhir/codes.ts). */
 export const DEPARTMENT_CODES = ["general-practice", "pediatrics", "dermatology", "dentistry", "obgyn", "ent"] as const;
 export type DepartmentCode = (typeof DEPARTMENT_CODES)[number];

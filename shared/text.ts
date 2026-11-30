@@ -29,6 +29,30 @@ export function normalizeDigitsDeep(value: unknown): unknown {
   return value;
 }
 
+// Harakat (short vowel marks), shadda, sukun and the superscript alef change how a word is read
+// aloud, not which word it is. Tatweel (ـ) only stretches letters.
+const ARABIC_MARKS = /[ً-ْٰـ]/g;
+
+/**
+ * Text reduced to a form that's easy to compare: lowercase, Western digits, Arabic letter forms
+ * that people use interchangeably unified (أ إ آ ٱ → ا, ى → ي, ة → ه, ؤ → و, ئ → ي), marks and
+ * apostrophes removed ("can't" → "cant"), every other non-letter turned into a single space.
+ * Used for keyword checks and name comparisons, never for text shown to anyone.
+ */
+export function normalizeForMatching(text: string): string {
+  return normalizeDigits(text)
+    .toLowerCase()
+    .replace(ARABIC_MARKS, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

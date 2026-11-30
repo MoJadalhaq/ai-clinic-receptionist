@@ -9,7 +9,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 | 0 | Plan: read the hotel repo, check the docs, decisions, file tree, draft evals | **Done**; open questions answered 2026-11-29 |
 | 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | **Done** |
 | 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | **Done** |
-| 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | Not started |
+| 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | **Done** |
 | 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | Not started |
 | 5 | Evals: cases, baseline, fixes, rerun | Not started |
 | 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | Not started |
@@ -31,6 +31,17 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 - The whole HAPI suite (contract plus probes, 46 tests) runs in about 7 s, and passed 3 times out of 3. It leaves HAPI holding today's demo clinic.
 - The adapter doesn't use `PractitionerRole?service=HealthcareService/…` from the brief. It loads the clinic's directory once per request with two searches: `PractitionerRole?active=true&_include=PractitionerRole:practitioner` and `Schedule?active=true`. It then reads each doctor's department from the role's specialty code in our department code system. That way it never assumes what a server named its HealthcareService resources, which is what makes "map local department codes" a real step for another hospital.
 - FHIR calls per operation: a free-slot lookup is 1 Slot search (plus the 2 directory searches on the first call of a request). A booking is: read the Slot, then one transaction.
+
+**Findings from Phase 3** (`gemini-3.5-flash-lite` on the free tier, HAPI FHIR, 2026-12-01 around 02:15 Riyadh time):
+- **A full Hijazi booking worked end to end** (`npm run chat`):
+  - "عندي حساسية في جلدي وحكة من أسبوع، أبغى دكتورة" → `get_clinic_info(departments)`, then `find_doctors(dermatology, female)`, then `find_free_slots(dr-derm-1)`.
+  - Tomorrow morning was full (she is the "nearly full this week" doctor), and the tool's next open options were offered.
+  - The model collected the name, phone and reason, read them back, and booked only after "ايوه صح، أكد الحجز". `SDC-4VRW` was created in HAPI.
+- **The emergency path needs no model call.** English ("chest pain and he can't breathe") in the terminal, and Arabic (stroke signs) through the browser and the real Worker with local D1, each gave the fixed bilingual message and a high-urgency ticket.
+- **The reschedule flow was checked live only up to finding the appointment.** The model called `find_appointment` with the reference and phone, then offered slots in the same department with the same doctor. The follow-up messages hit Gemini errors, so `reschedule_appointment` never ran live; it is covered by tool tests and the contract suite on HAPI, and gets evals in Phase 5.
+- **Gemini free tier:** a 429 (requests per minute) after about 14 calls in a few minutes, then repeated **503 "high demand"** even after the adapter's retry. `npm run chat` got a `--delay` option for scripted runs; the evals will need the same spacing as the hotel's. If the hotel demo shares the API key, test runs come out of its daily quota.
+- **One UI bug found in the browser:** a bubble with an Arabic paragraph and then an English one took its direction from the first letter for both, so the English paragraph's full stop jumped to the start of its line. Each paragraph now gets its own `dir="auto"`.
+- `wrangler types` typed the empty `FHIR_BASE_URL` var as the literal `""`, so no real URL type-checked. `cf-typegen` now runs `wrangler types --strict-vars=false`.
 
 ---
 
@@ -318,11 +329,12 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   │   │   ├── mapping.ts            (P2) FHIR ↔ domain, the resources we write
 │   │   │   └── logging-fetch.ts      (P4) fetch decorator for the integration log
 │   │   └── scheduling.contract.ts    (P2) the shared suite, concurrency test included
-│   ├── tools/                        (P3) args, tool-types, shared-failures, one file per tool
+│   ├── tools/                        (P3) args, tool-types, shared-failures, views (slots and cards for the model), one file per tool
 │   ├── ai/                           (P3) agent, gemini, system-prompt, tool-declarations
-│   ├── data/                         (P3) clinic-kb, tickets, conversations; (P4) integration-log, reset
+│   ├── data/                         (P3) clinic-kb, tickets; (P4) conversations, integration-log, reset
 │   ├── middleware/daily-quota.ts     (P3) from the hotel
-│   └── routes/                       (P3) chat.ts; (P4) staff.ts
+│   ├── routes/                       (P3) chat.ts; (P4) staff.ts
+│   └── scheduling/from-env.ts        (P3) the hospital system from configuration (FHIR_BASE_URL); (P4) the service binding
 ├── his/                              (P4) the Demo HIS Worker: a FHIR R4 subset on D1
 │   ├── wrangler.jsonc                no routes, workers_dev false, own D1
 │   ├── migrations/
@@ -342,8 +354,9 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   ├── wait-for-fhir.ts              (P1) polls GET /fhir/metadata until 200
 │   ├── load-clinic.ts                (P2) $expunge and load-the-clinic, shared by the seed script and the tests
 │   ├── seed-hapi.ts                  (P1) loads the seed into HAPI; --reset wipes it first
-│   ├── try-tool.ts                   (P3)
-│   └── chat-cli.ts                   (P3) --backend=memory|hapi
+│   ├── backend.ts                    (P3) --backend=hapi|memory for the two scripts below
+│   ├── try-tool.ts                   (P3) npm run tool: one tool by hand
+│   └── chat-cli.ts                   (P3) npm run chat: the receptionist in the terminal, --delay for the free tier
 ├── test/                             (P1) migrations for the test databases, env types
 │   └── hapi/                         (P1) probe tests against HAPI; (P2) the contract suite on HAPI
 └── evals/                            (P5) cases.json, checks.ts, run.ts, results-baseline.md, results.md
@@ -509,3 +522,4 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | 2026-11-29 | Open questions answered (section 15): HAPI `v8.12.0-2`, names `ai-clinic-receptionist` / `clinic-receptionist` / `clinic-demo-his`, Free plan only, HAPI probe tests in Phase 1, n8n dropped, clinic hours confirmed. |
 | 2026-11-29 | Phase 1. FHIR types and codes live in a top-level `fhir/` folder, shared by the receptionist, the seed and the Demo HIS, and were written now because the seed needs them. HAPI tests run in Node (`vitest.hapi.config.ts`). HAPI's search-result cache is turned off (`reuse_cached_search_results_millis: 0`) after a probe showed it serves stale slots. Seed patients are drawn from fixed pools (children for Pediatrics, women for OB/GYN). Four seed appointments have fixed references for the evals and docs. |
 | 2026-11-29 | Phase 2. The interface hides versions and If-Match: each write method reads what it needs and sends one transaction, and retries a booking once after a conflict. The FHIR implementation loads the doctor directory (roles, practitioners, schedules) once per instance, i.e. once per chat turn. Doctor filters run in code, because FHIR's `name` search can't match "ليلى" or "al harbi". `BookingRequest.patient` is `{ kind: "existing", record }` or `{ kind: "new", name, phone }`. The staff dashboard's methods wait for Phase 4. The HAPI test files run one after another (`fileParallelism: false`), because the contract suite wipes the shared server. `parseFreeSlots` was written by Claude, at your request. |
+| 2026-12-01 | Phase 3. The emergency check runs before the model and records its ticket as a handoff_to_staff tool call, so later turns know staff were alerted. Confirmation (guest_confirmed plus the phone-in-this-message rule) applies to booking, cancelling and rescheduling alike. A phone number already used by a different name gets a new Patient and a low-urgency staff ticket with notes "phone_shared_with_different_name". Rescheduling stays within the department. When a slot is taken, alternatives offer the same doctor first (the patient may have chosen them on purpose), then the department. Fictional insurers: Oasis, Dune and Coral "Demo" names. Self-pay prices are fictional and in the knowledge base. The staff link and the dashboard wait for Phase 4. |

@@ -1,6 +1,128 @@
+/* Tailwind CSS v4: this one import replaces the old config file and @tailwind directives. */
 @import "tailwindcss";
 
-/* The full theme (light and dark, motion) comes over from the hotel UI in Phase 3. */
+/* Dark mode follows data-theme on <html> (set by public/theme-init.js before the first paint, then
+   by the header toggle), not only the device setting, so visitors can switch it themselves. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* IBM Plex Sans Arabic covers Arabic and Latin in one family, so mixed messages look consistent. */
 @theme {
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  /* Cards, panels and the header: white in light mode, dark slate in dark mode (bg-surface). */
+  --color-surface: #ffffff;
+
+  /* Motion: one set of curves for the whole site, so everything moves the same way.
+     A strong ease-out starts fast (the interface answers at once) and settles softly.
+     UI never uses ease-in: it starts slowly, which reads as lag. Overrides Tailwind's ease-out/in-out. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* "The receptionist is typing": a calm fade wave, no bouncing. */
+  --animate-typing: typing 1.2s ease-in-out infinite;
+  @keyframes typing {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+html {
+  color-scheme: light;
+}
+
+/* Dark theme. Instead of a dark: variant on every grey, the slate scale is flipped: the light
+   slates become dark ones and the other way round. So text-slate-900 (body text) turns light and
+   bg-slate-50 (the page) turns dark everywhere at once, with the same steps between shades.
+   Accent colours (teal, amber, red...) are used both as fills and as text, so they get explicit
+   dark: variants in the components instead. Values are Tailwind's own slate palette. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-surface: oklch(20.8% 0.042 265.755); /* slate-900 */
+  --color-slate-50: oklch(12.9% 0.042 264.695); /* slate-950: page background */
+  --color-slate-100: oklch(27.9% 0.041 260.031); /* slate-800: hover, shading, soft lines */
+  --color-slate-200: oklch(37.2% 0.044 257.287); /* slate-700: borders */
+  --color-slate-300: oklch(44.6% 0.043 257.281); /* slate-600: strong borders */
+  --color-slate-400: oklch(55.4% 0.046 257.417); /* slate-500 */
+  --color-slate-500: oklch(70.4% 0.04 256.788); /* slate-400: faint text */
+  --color-slate-600: oklch(86.9% 0.022 252.894); /* slate-300: muted text */
+  --color-slate-700: oklch(92.9% 0.013 255.508); /* slate-200 */
+  --color-slate-800: oklch(96.8% 0.007 247.896); /* slate-100 */
+  --color-slate-900: oklch(98.4% 0.003 247.858); /* slate-50: main text */
+  --color-slate-950: #ffffff;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+/* Set for one frame while the theme switches (src/store/ui-store.ts), so all colours change together. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+/* Press feedback: a button shrinks slightly while it's held, so a tap feels physical.
+   Fast (160ms) because buttons are pressed often, and only the properties that change are
+   transitioned, never "all". Used as the `press` class. */
+@utility press {
+  transition-property: transform, color, background-color, border-color;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* "About this demo" (a native <dialog>): fades and grows in over 250ms, closes faster (150ms),
+   because a closing panel should get out of the way. It starts at 96%, never from nothing.
+   @starting-style gives the opening state; allow-discrete keeps it on screen while it fades out. */
+.about-dialog {
+  opacity: 0;
+  scale: 0.96;
+  transition-property: opacity, scale, display, overlay;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+.about-dialog[open] {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 250ms;
+}
+@starting-style {
+  .about-dialog[open] {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.about-dialog::backdrop {
+  background-color: rgb(15 23 42 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 150ms;
+  transition-behavior: allow-discrete;
+}
+.about-dialog[open]::backdrop {
+  background-color: rgb(15 23 42 / 0.5);
+  transition-duration: 250ms;
+}
+@starting-style {
+  .about-dialog[open]::backdrop {
+    background-color: rgb(15 23 42 / 0);
+  }
+}
+
+/* People who ask their device for less motion get fades only: nothing slides or grows.
+   Elements still start from their entrance state, but only opacity and colours are animated. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    transition-property: opacity, color, background-color, border-color !important;
+  }
 }

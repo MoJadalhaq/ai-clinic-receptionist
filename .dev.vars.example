@@ -1,8 +1,15 @@
-# Local settings for development.
+# Local secrets and settings for `npm run dev`, `npm run chat` and the scripts.
 # Copy this file to `.dev.vars` and fill it in. `.dev.vars` is git-ignored: never commit it.
-# In production, secrets are set with `npx wrangler secret put <NAME>` instead.
+# In production the secrets are set with `npx wrangler secret put <NAME>` instead.
 
-# The FHIR server the scripts and the HAPI tests talk to. Default: HAPI FHIR from docker-compose.yml.
+# Gemini API key from Google AI Studio (https://aistudio.google.com). Server-side only.
+GEMINI_API_KEY=
+
+# Which Gemini model the assistant uses (the default is in wrangler.jsonc).
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# The FHIR server to book in. Default: HAPI FHIR from docker-compose.yml (start it with `npm run hapi:up`).
 FHIR_BASE_URL=http://localhost:8080/fhir
 
-# (Phase 3 adds GEMINI_API_KEY and GEMINI_MODEL here.)
+# Optional: a bearer token, for a FHIR server that requires one. HAPI in Docker doesn't.
+FHIR_AUTH_TOKEN=
