@@ -60,6 +60,8 @@ interface Directory {
 
 /** Slot searches fetch at most this many pages (of up to 100 slots each). */
 const MAX_SLOT_PAGES = 3;
+/** The staff views read a week at a time: a few pages at most, even with small server page sizes. */
+const MAX_STAFF_PAGES = 10;
 /** Booking reads the slot and sends the transaction; after a conflict it tries once more. */
 const MAX_BOOKING_ATTEMPTS = 2;
 const CANCELLATION_REASON = "Cancelled by the patient through the AI receptionist";
@@ -241,6 +243,41 @@ export class FhirSchedulingSystem implements SchedulingSystem {
       status: "rescheduled",
       appointment: { ...found.details, slotId: newSlotId, doctorId: slot.doctorId, start: slot.start, end: slot.end, date: slot.date, time: slot.time },
     };
+  }
+
+  async listAppointments(from: string, to: string): Promise<AppointmentDetails[]> {
+    const { matches, included } = await this.client.searchAll<Appointment>(
+      "Appointment",
+      { date: [`ge${from}`, `lt${to}`], status: "booked", _include: "Appointment:patient", _sort: "date", _count: "200" },
+      MAX_STAFF_PAGES,
+    );
+    const patients = new Map(included.filter((resource): resource is Patient => resource.resourceType === "Patient").map((patient) => [patient.id, patient]));
+    return matches.flatMap((appointment) => {
+      const patientId = appointment.participant.map((participant) => idFromReference(participant.actor.reference, "Patient")).find(Boolean);
+      const patient = patients.get(patientId ?? "");
+      const details = patient ? toAppointmentDetails(appointment, patient) : null;
+      return details ? [details] : [];
+    });
+  }
+
+  async listSlots(from: string, to: string): Promise<SlotDetails[]> {
+    const directory = await this.directory();
+    const { matches } = await this.client.searchAll<Slot>(
+      "Slot",
+      {
+        schedule: directory.entries.map((entry) => `Schedule/${entry.scheduleId}`).join(","),
+        start: [`ge${from}`, `lt${to}`],
+        _sort: "start",
+        // A week is about 1,100 slots. Servers cap page sizes (HAPI's default cap is lower), and
+        // searchAll follows the next-page links for the rest.
+        _count: "1000",
+      },
+      MAX_STAFF_PAGES,
+    );
+    return matches.flatMap((slot) => {
+      const entry = directory.bySchedule.get(idFromReference(slot.schedule.reference, "Schedule") ?? "");
+      return entry ? [slotDetails(slot, entry.doctor.id)] : [];
+    });
   }
 
   /**

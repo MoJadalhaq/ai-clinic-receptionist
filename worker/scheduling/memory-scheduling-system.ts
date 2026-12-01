@@ -170,6 +170,20 @@ export class MemorySchedulingSystem implements SchedulingSystem {
     return { status: "rescheduled", appointment: this.details(appointment) };
   }
 
+  async listAppointments(from: string, to: string): Promise<AppointmentDetails[]> {
+    return [...this.appointments.values()]
+      .filter((appointment) => appointment.status === "booked" && inWindow(this.slots.get(appointment.slotId)!.start, from, to))
+      .map((appointment) => this.details(appointment))
+      .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  }
+
+  async listSlots(from: string, to: string): Promise<SlotDetails[]> {
+    return [...this.slots.values()]
+      .filter((slot) => inWindow(slot.start, from, to))
+      .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+      .map((slot) => ({ ...toFreeSlot(slot), status: slot.status }));
+  }
+
   private details(appointment: StoredAppointment): AppointmentDetails {
     const slot = this.slots.get(appointment.slotId)!;
     const patient = this.patients.get(appointment.patientId)!;
@@ -190,6 +204,11 @@ export class MemorySchedulingSystem implements SchedulingSystem {
   private newId(prefix: string): string {
     return `${prefix}-${this.nextId++}`;
   }
+}
+
+function inWindow(start: string, from: string, to: string): boolean {
+  const at = Date.parse(start);
+  return at >= Date.parse(from) && at < Date.parse(to);
 }
 
 function toFreeSlot(slot: StoredSlot): FreeSlot {

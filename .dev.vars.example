@@ -9,6 +9,8 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
 
 # The FHIR server to book in. Default: HAPI FHIR from docker-compose.yml (start it with `npm run hapi:up`).
+# Leave it empty to book in the Demo HIS instead (the second Worker, reached through the HIS service
+# binding, as in production). Fill the Demo HIS first: open /staff and press Reset.
 FHIR_BASE_URL=http://localhost:8080/fhir
 
 # Optional: a bearer token, for a FHIR server that requires one. HAPI in Docker doesn't.

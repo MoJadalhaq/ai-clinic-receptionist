@@ -4,18 +4,23 @@ import { isRecord } from "../../shared/text.ts";
 import { conversationLanguage, runAgent } from "../ai/agent.ts";
 import type { AgentReply } from "../ai/agent.ts";
 import { createGeminiClient, ModelBusyError } from "../ai/gemini.ts";
+import { saveFhirCalls } from "../data/integration-log.ts";
 import { D1TicketStore } from "../data/tickets.ts";
 import { takeDailyQuota } from "../middleware/daily-quota.ts";
-import { schedulingFromEnv } from "../scheduling/from-env.ts";
+import { createFhirSchedulingSystem } from "../scheduling/fhir-scheduling-system.ts";
+import { FhirCallRecorder } from "../scheduling/fhir/logging-fetch.ts";
+import { fhirConfigFromEnv } from "../scheduling/from-env.ts";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_TURN_LENGTH = 4000;
 /** Only the most recent turns are sent to the model: enough for a booking, and it caps the tokens per request. */
 const MAX_HISTORY_TURNS = 12;
 const BURST_RETRY_SECONDS = 60;
-const MAX_TOOL_CALLS_PER_TURN = 8;
+// A turn has at most 5 model calls, usually with 1 or 2 tool calls each; the first live Hijazi
+// booking used 4 in its first turn. Above this, the browser's history would be refused.
+const MAX_TOOL_CALLS_PER_TURN = 12;
 // Slot searches return more JSON than the hotel's tools did, so a turn's tool calls get more room.
-const MAX_TOOL_CALLS_JSON_LENGTH = 24_000;
+const MAX_TOOL_CALLS_JSON_LENGTH = 32_000;
 
 export const chat = new Hono<{ Bindings: Env }>();
 
@@ -30,11 +35,14 @@ chat.post("/", async (c) => {
   const parsed = parseChatRequest(await c.req.json().catch(() => null));
   if ("problems" in parsed) return c.json({ ...failure("invalid_request"), problems: parsed.problems }, 400);
 
-  const scheduling = schedulingFromEnv(c.env);
-  if (!c.env.GEMINI_API_KEY || !scheduling) {
-    console.error("GEMINI_API_KEY or FHIR_BASE_URL is not set");
+  const fhirConfig = fhirConfigFromEnv(c.env);
+  if (!c.env.GEMINI_API_KEY || !fhirConfig) {
+    console.error("GEMINI_API_KEY is not set, or there is no hospital system (FHIR_BASE_URL or the HIS binding)");
     return c.json(failure("not_configured"), 500);
   }
+  // Every FHIR call of this turn is recorded for the integration log (masked as it is recorded).
+  const recorder = new FhirCallRecorder();
+  const scheduling = createFhirSchedulingSystem(recorder.wrap(fhirConfig));
 
   // 3. Daily budget, counted only for valid requests that will reach the model.
   const now = new Date();
@@ -66,10 +74,13 @@ chat.post("/", async (c) => {
 
     // Logging happens after the response is sent, so it never slows the reply down.
     c.executionCtx.waitUntil(logTurn(c.env.DB, sessionId, message, result, now));
+    c.executionCtx.waitUntil(saveFhirCalls(c.env.DB, sessionId, recorder.calls).catch((error) => console.error("Could not save the FHIR calls:", error)));
 
-    const body: ChatSuccess = { ok: true, reply: result.reply, events: result.events, toolCalls: result.toolCalls };
+    const body: ChatSuccess = { ok: true, reply: result.reply, events: result.events, toolCalls: result.toolCalls, fhirCalls: recorder.calls };
     return c.json(body);
   } catch (error) {
+    // Calls made before a failure are still worth keeping: they may show what went wrong.
+    c.executionCtx.waitUntil(saveFhirCalls(c.env.DB, sessionId, recorder.calls).catch(() => undefined));
     if (error instanceof ModelBusyError) return c.json(failure("model_busy", error.retryAfterSeconds), 429);
     console.error("Chat turn failed:", error);
     return c.json(failure("internal_error"), 500);

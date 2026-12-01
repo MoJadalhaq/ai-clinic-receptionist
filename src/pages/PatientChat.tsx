@@ -1,14 +1,16 @@
 import { useEffect, useRef } from "react";
 import { AboutButton } from "../components/AboutDialog.tsx";
+import { BehindTheScenesButton, BehindTheScenesDrawer } from "../components/BehindTheScenes.tsx";
 import { Composer } from "../components/Composer.tsx";
 import { Credit } from "../components/Credit.tsx";
-import { Header, NewChatButton } from "../components/Header.tsx";
+import { Header, NewChatButton, PageLink } from "../components/Header.tsx";
 import { Bubble, MessageItem, MessageText, TypingIndicator } from "../components/Messages.tsx";
 import { STARTER_PROMPTS } from "../i18n/strings.ts";
 import { useChatStore } from "../store/chat-store.ts";
 import { useStrings } from "../store/ui-store.ts";
 
 export function PatientChat() {
+  const t = useStrings();
   const messages = useChatStore((state) => state.messages);
   const pending = useChatStore((state) => state.pending);
   const end = useRef<HTMLDivElement>(null);
@@ -23,6 +25,8 @@ export function PatientChat() {
     <div className="flex h-dvh flex-col bg-slate-50">
       <Header>
         <NewChatButton />
+        <BehindTheScenesButton />
+        <PageLink href="/staff" label={t.staff.openDashboard} icon="staff" />
       </Header>
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4" aria-live="polite">
@@ -32,6 +36,7 @@ export function PatientChat() {
         </div>
       </main>
       <Composer />
+      <BehindTheScenesDrawer />
     </div>
   );
 }

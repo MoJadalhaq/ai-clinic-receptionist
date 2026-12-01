@@ -213,6 +213,52 @@ export function describeSchedulingContract(backend: ContractBackend): void {
       });
     });
 
+    // ---- Staff views (before any test changes the clinic) ------------------------------------------
+
+    /** Several doctors start at the same minute; servers may order those any way, so tests compare by (start, id). */
+    const byStartThenId = <T extends { start: string }>(id: (item: T) => string) => (a: T, b: T) =>
+      Date.parse(a.start) - Date.parse(b.start) || id(a).localeCompare(id(b));
+
+    describe("listAppointments", () => {
+      it("lists the booked appointments of a period with their patients, soonest first", async () => {
+        const from = riyadhInstant(addDays(CONTRACT_TODAY, 1), "00:00");
+        const to = riyadhInstant(addDays(CONTRACT_TODAY, 3), "00:00");
+        const slotsById = new Map(seed.slots.map((slot) => [slot.id, slot]));
+        const expected = seed.appointments
+          .map((appointment) => ({ reference: appointment.reference, start: slotsById.get(appointment.slotId)!.start }))
+          .filter(({ start }) => Date.parse(start) >= Date.parse(from) && Date.parse(start) < Date.parse(to))
+          .sort(byStartThenId((item) => item.reference));
+
+        const listed = await system.listAppointments(from, to);
+
+        expect(listed.length).toBeGreaterThan(20);
+        expect(listed.map(({ reference, start }) => ({ reference, start })).sort(byStartThenId((item) => item.reference))).toEqual(expected);
+        expect(listed.map((appointment) => Date.parse(appointment.start))).toEqual(listed.map((appointment) => Date.parse(appointment.start)).sort((a, b) => a - b));
+        // Sara's seed appointment is on the Monday, inside the period, with her patient record attached.
+        expect(listed.find((appointment) => appointment.reference === "SDC-K7PX")?.patient).toEqual({
+          id: "pat-seed-sara",
+          name: "Sara Al-Mutairi",
+          phone: "+966500000123",
+        });
+      });
+    });
+
+    describe("listSlots", () => {
+      it("lists every slot of a day, free and busy, soonest first", async () => {
+        const monday = addDays(CONTRACT_TODAY, 2);
+        const expected = seed.slots
+          .filter((slot) => slot.date === monday)
+          .map((slot) => ({ ...asFreeSlot(slot), status: slot.status }))
+          .sort(byStartThenId((slot) => slot.slotId));
+
+        const listed = await system.listSlots(wholeDay(monday).from, wholeDay(monday).to);
+
+        expect(listed.length).toBeGreaterThan(100);
+        expect(listed.toSorted(byStartThenId((slot) => slot.slotId))).toEqual(expected);
+        expect(listed.map((slot) => Date.parse(slot.start))).toEqual(listed.map((slot) => Date.parse(slot.start)).sort((a, b) => a - b));
+      });
+    });
+
     // ---- Booking ------------------------------------------------------------------------------------
 
     describe("bookAppointment", () => {

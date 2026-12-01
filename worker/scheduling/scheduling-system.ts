@@ -146,6 +146,14 @@ export interface SchedulingSystem {
 
   /** Moves the appointment to another free slot and frees the old one, as one step. The reference stays. */
   rescheduleAppointment(appointmentId: string, newSlotId: string): Promise<RescheduleResult>;
+
+  // ---- For the staff dashboard ----
+
+  /** Booked appointments that start in [from, to), soonest first. */
+  listAppointments(from: string, to: string): Promise<AppointmentDetails[]>;
+
+  /** Every slot, free or busy, that starts in [from, to), soonest first: the free/busy grid. */
+  listSlots(from: string, to: string): Promise<SlotDetails[]>;
 }
 
 /** Default for FreeSlotQuery.limit. */

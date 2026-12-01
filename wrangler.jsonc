@@ -33,14 +33,20 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// The Demo HIS (his/wrangler.jsonc), reached through this binding only: it has no public route.
+	// Used when FHIR_BASE_URL is empty (the live site); locally FHIR_BASE_URL points at HAPI instead.
+	"services": [{ "binding": "HIS", "service": "clinic-demo-his" }],
+	// Nightly at 00:00 UTC (03:00 in Riyadh): rebuild the demo clinic in the HIS, and clear the
+	// receptionist's old logs and counters. Cron Triggers always run on UTC.
+	"triggers": { "crons": ["0 0 * * *"] },
 	"vars": {
 		// Not secrets, so they live here. `.dev.vars` can override them locally.
 		// Same model as the hotel demo; still stable with no shutdown date (checked 2026-11-29).
 		"GEMINI_MODEL": "gemini-3.5-flash-lite",
 		// MINIMAL, LOW, MEDIUM or HIGH. Empty means the model's default.
 		"GEMINI_THINKING_LEVEL": "",
-		// The FHIR server to book in. Locally: HAPI in Docker, set in .dev.vars.
-		// Phase 4 adds the Demo HIS through a service binding for the live site.
+		// The FHIR server to book in, when it's reached over the network: HAPI in Docker, set in .dev.vars.
+		// Empty means the Demo HIS through the HIS service binding (the live site).
 		"FHIR_BASE_URL": "",
 		// Daily budget that keeps the public demo inside Gemini's free tier. A patient message costs
 		// about 2 to 3 model calls, so 150 messages is roughly 400 calls.

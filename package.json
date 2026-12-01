@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:hapi": "vitest run --config vitest.hapi.config.ts",
-    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:migrate": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply HIS_DB --local -c his/wrangler.jsonc --persist-to .wrangler/state",
     "hapi:up": "docker compose up -d hapi && npm run hapi:wait && npm run hapi:seed",
     "hapi:down": "docker compose down",
     "hapi:wait": "node --env-file-if-exists=.dev.vars scripts/wait-for-fhir.ts",

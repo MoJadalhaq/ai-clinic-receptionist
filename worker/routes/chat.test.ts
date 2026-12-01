@@ -28,8 +28,9 @@ describe("POST /api/chat", () => {
     expect(body.problems).toHaveLength(3);
   });
 
-  it("says the demo isn't configured when there is no FHIR server to book in", async () => {
-    const { status, body } = await postChat({ sessionId: "session-0001", message: "hi", history: [] }, { ...testEnv, FHIR_BASE_URL: "" });
+  it("says the demo isn't configured when there is no FHIR server to book in (no URL, no HIS binding)", async () => {
+    const noHospital = { ...testEnv, FHIR_BASE_URL: "", HIS: undefined } as unknown as Env;
+    const { status, body } = await postChat({ sessionId: "session-0001", message: "hi", history: [] }, noHospital);
     expect(status).toBe(500);
     expect(body).toEqual({ ok: false, error: "not_configured" });
   });

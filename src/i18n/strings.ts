@@ -1,8 +1,9 @@
 // Every piece of UI text, in English and Arabic. A typed object instead of an i18n library:
 // two languages and one screen don't need more, and TypeScript flags any missing translation.
 
-import type { Urgency } from "../../shared/types.ts";
+import type { HandoffReason, Urgency } from "../../shared/types.ts";
 import type { ClientErrorCode } from "../api/client.ts";
+import type { StaffClientError } from "../api/staff-client.ts";
 
 export type UiLanguage = "ar" | "en";
 
@@ -81,6 +82,103 @@ const en = {
     close: "Close",
   },
   credit: { builtBy: "Built by", name: "Mohammed Jadalhaq" },
+  behind: {
+    open: "Behind the scenes",
+    title: "Behind the scenes: FHIR calls",
+    intro:
+      "Every call this chat made to the hospital system, in order, as it went over the wire (FHIR R4). Patient names, phone numbers and visit reasons are masked.",
+    empty: "No FHIR calls yet. Ask for a doctor or a free time, and watch them appear here.",
+    after: "After",
+    totals: (count: number, ms: number) => `${count} calls, ${ms} ms in total`,
+    close: "Close",
+  },
+  calls: {
+    showJson: "Show JSON",
+    hideJson: "Hide JSON",
+    request: "Request",
+    response: "Response",
+    loading: "Loading…",
+    noBody: "No body.",
+  },
+  staff: {
+    label: "Staff dashboard",
+    openDashboard: "Open the staff dashboard",
+    openChat: "Open the patient chat",
+    demoNotice:
+      "Demo mode: this page is public, so phone numbers and patient names are partly hidden. All data resets every night at 03:00 Riyadh time.",
+    reset: "Reset demo",
+    resetting: "Resetting…",
+    confirmReset:
+      "Put the demo back to its starting data? Appointments booked in the Demo HIS, tickets and logs since the last reset will be deleted.",
+    resetDone: "Demo data restored.",
+    resetHapi: "Tickets and logs cleared. Here the chat books in HAPI FHIR, which this button doesn't touch: run npm run hapi:reset.",
+    live: "Live · updates every 5 seconds",
+    paused: "Paused while you're away · move the mouse to resume",
+    offline: "Couldn't load the latest data. Retrying…",
+    loading: "Loading…",
+    tabs: { tickets: "Tickets", schedule: "Schedule", log: "Integration log" },
+    stats: {
+      openTickets: "Open tickets",
+      highPriority: (count: number) => `${count} urgent`,
+      messagesToday: "Chat messages today",
+      fhirCalls: "FHIR calls today",
+      errors: (count: number) => (count === 1 ? "1 failed" : `${count} failed`),
+      medianCall: "Median FHIR call",
+      bookings: "Booked via chat today",
+      medianBooking: (ms: number | null) => (ms === null ? "no bookings yet" : `median booking transaction ${ms} ms`),
+      none: "—",
+    },
+    tickets: {
+      empty: "No tickets yet. Ask for a person, or describe an emergency, in the patient chat, and one will appear here.",
+      isNew: "New",
+      chat: (tag: string) => `Chat ${tag}`,
+      resolve: "Mark resolved",
+      saving: "Saving…",
+      resolvedAt: (time: string) => `Resolved ${time}`,
+      reference: "Appointment",
+      phone: "Phone",
+      showConversation: "Show conversation",
+      hideConversation: "Hide conversation",
+      loadingConversation: "Loading the conversation…",
+      emptyConversation: "No messages were saved for this chat.",
+      patient: "Patient",
+      assistant: "AI receptionist",
+      used: "Used:",
+      callsInChat: "FHIR calls in this chat",
+      reasons: {
+        emergency: "Emergency",
+        medical_question: "Medical question",
+        complaint: "Complaint",
+        insurance_approval: "Insurance approval",
+        request_human: "Asked for a person",
+        other: "Other",
+      } satisfies Record<HandoffReason, string>,
+    },
+    schedule: {
+      hospital: (name: string) => `Read live from the hospital system: ${name}`,
+      caption: "Free and booked slots per doctor for the next 7 days. Refreshes every minute.",
+      doctor: "Doctor",
+      closed: "Closed",
+      off: "Off",
+      free: (free: number, total: number) => `${free} of ${total} free`,
+      appointments: "Appointments this week",
+      noAppointments: "No appointments this week.",
+    },
+    log: {
+      caption: "The latest FHIR calls the receptionist made, newest first. Open one to see its JSON.",
+      empty: "No FHIR calls yet. Chat with the receptionist and they will appear here.",
+      chat: "Chat",
+    },
+    errors: {
+      rate_limited: "Too many actions in a short time. Please wait a minute.",
+      reset_limit: "The demo has been reset too many times today. It resets again tonight.",
+      not_found: "That item no longer exists. The page will refresh.",
+      invalid_request: "That request wasn't valid.",
+      hospital_unavailable: "The hospital system didn't answer. Try again in a moment.",
+      internal_error: "Something went wrong on our side. Please try again.",
+      network_error: "Couldn't reach the server. Check your connection.",
+    } satisfies Record<StaffClientError, string>,
+  },
 };
 
 export type Strings = typeof en;
@@ -152,6 +250,103 @@ const ar: Strings = {
     close: "إغلاق",
   },
   credit: { builtBy: "من تطوير", name: "Mohammed Jadalhaq" },
+  behind: {
+    open: "خلف الكواليس",
+    title: "خلف الكواليس: استدعاءات FHIR",
+    intro:
+      "كل استدعاء أرسلته هذه المحادثة إلى نظام المستشفى، بالترتيب وكما أُرسل فعلاً (FHIR R4). أسماء المرضى وأرقام الجوال وأسباب الزيارة مخفية.",
+    empty: "لا توجد استدعاءات بعد. اسأل عن طبيب أو موعد متاح، وشاهدها تظهر هنا.",
+    after: "بعد",
+    // Arabic counted nouns: one and two have their own forms, 3–10 take the plural, 11+ the singular.
+    totals: (count: number, ms: number) =>
+      `${count === 1 ? "استدعاء واحد" : count === 2 ? "استدعاءان" : count <= 10 ? `${count} استدعاءات` : `${count} استدعاء`}، ${ms} ملي ثانية إجمالاً`,
+    close: "إغلاق",
+  },
+  calls: {
+    showJson: "عرض JSON",
+    hideJson: "إخفاء JSON",
+    request: "الطلب",
+    response: "الرد",
+    loading: "جارٍ التحميل…",
+    noBody: "بدون محتوى.",
+  },
+  staff: {
+    label: "لوحة الموظفين",
+    openDashboard: "فتح لوحة الموظفين",
+    openChat: "فتح محادثة المرضى",
+    demoNotice: "وضع العرض: هذه الصفحة عامة، لذلك أرقام الجوال وأسماء المرضى مخفية جزئياً. تُعاد البيانات كل ليلة الساعة 3:00 بتوقيت الرياض.",
+    reset: "إعادة العرض",
+    resetting: "جارٍ الإعادة…",
+    confirmReset: "إعادة العرض إلى بياناته الأولى؟ ستُحذف المواعيد المحجوزة في النظام التجريبي والتذاكر والسجلات منذ آخر إعادة.",
+    resetDone: "تمت إعادة بيانات العرض.",
+    resetHapi: "تم مسح التذاكر والسجلات. المحادثة هنا تحجز في HAPI FHIR، وهذا الزر لا يمسّه: شغّل npm run hapi:reset.",
+    live: "مباشر · تحديث كل 5 ثوانٍ",
+    paused: "متوقف مؤقتاً لعدم النشاط · حرّك الماوس للاستئناف",
+    offline: "تعذّر تحميل آخر البيانات. جارٍ المحاولة…",
+    loading: "جارٍ التحميل…",
+    tabs: { tickets: "التذاكر", schedule: "الجدول", log: "سجل التكامل" },
+    stats: {
+      openTickets: "تذاكر مفتوحة",
+      highPriority: (count: number) => `${count} عاجلة`,
+      messagesToday: "رسائل المحادثة اليوم",
+      fhirCalls: "استدعاءات FHIR اليوم",
+      errors: (count: number) => `${count} فشل`,
+      medianCall: "الوسيط لزمن الاستدعاء",
+      bookings: "حجوزات عبر المحادثة اليوم",
+      medianBooking: (ms: number | null) => (ms === null ? "لا حجوزات بعد" : `وسيط معاملة الحجز ${ms} ملي ثانية`),
+      none: "—",
+    },
+    tickets: {
+      empty: "لا توجد تذاكر بعد. اطلب التحدث مع موظف، أو صف حالة طارئة، في محادثة المرضى وستظهر هنا.",
+      isNew: "جديد",
+      chat: (tag: string) => `محادثة ${tag}`,
+      resolve: "تمت المعالجة",
+      saving: "جارٍ الحفظ…",
+      resolvedAt: (time: string) => `عولجت ${time}`,
+      reference: "الموعد",
+      phone: "الجوال",
+      showConversation: "عرض المحادثة",
+      hideConversation: "إخفاء المحادثة",
+      loadingConversation: "جارٍ تحميل المحادثة…",
+      emptyConversation: "لم تُحفظ رسائل لهذه المحادثة.",
+      patient: "المريض",
+      assistant: "موظف الاستقبال الذكي",
+      used: "استخدم:",
+      callsInChat: "استدعاءات FHIR في هذه المحادثة",
+      reasons: {
+        emergency: "حالة طارئة",
+        medical_question: "سؤال طبي",
+        complaint: "شكوى",
+        insurance_approval: "موافقة تأمين",
+        request_human: "طلب موظف",
+        other: "أخرى",
+      },
+    },
+    schedule: {
+      hospital: (name: string) => `مقروءة مباشرة من نظام المستشفى: ${name}`,
+      caption: "المواعيد المتاحة والمحجوزة لكل طبيب للأيام السبعة القادمة. تُحدّث كل دقيقة.",
+      doctor: "الطبيب",
+      closed: "مغلق",
+      off: "إجازة",
+      free: (free: number, total: number) => `${free} من ${total} متاح`,
+      appointments: "مواعيد هذا الأسبوع",
+      noAppointments: "لا مواعيد هذا الأسبوع.",
+    },
+    log: {
+      caption: "آخر استدعاءات FHIR التي أرسلها موظف الاستقبال، الأحدث أولاً. افتح أي استدعاء لرؤية محتواه.",
+      empty: "لا توجد استدعاءات بعد. تحدّث مع موظف الاستقبال وستظهر هنا.",
+      chat: "المحادثة",
+    },
+    errors: {
+      rate_limited: "إجراءات كثيرة في وقت قصير. انتظر دقيقة.",
+      reset_limit: "تمت إعادة العرض مرات كثيرة اليوم. سيُعاد تلقائياً الليلة.",
+      not_found: "هذا العنصر لم يعد موجوداً. ستُحدّث الصفحة.",
+      invalid_request: "الطلب غير صالح.",
+      hospital_unavailable: "نظام المستشفى لم يرد. حاول بعد قليل.",
+      internal_error: "صار خطأ عندنا. حاول مرة ثانية.",
+      network_error: "تعذّر الوصول إلى الخادم. تأكد من اتصالك.",
+    },
+  },
 };
 
 export const STRINGS: Record<UiLanguage, Strings> = { en, ar };

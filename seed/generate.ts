@@ -160,9 +160,22 @@ const REASONS: Record<DepartmentCode, { en: string[]; ar: string[] }> = {
 
 // ---- The generator ---------------------------------------------------------------------------------
 
+// The Demo HIS rebuilds this clinic every night within the Workers Free plan's 10 ms of CPU, so the
+// loops below avoid repeating work per slot: dates and lookups are worked out once, outside them,
+// and each slot's id is hashed once, with every choice about it drawn from that one hash.
+// (Profiling showed two thirds of the time going to hashing long keys several times per slot.)
+
+/** One salt per choice made about a slot, mixed into the slot's hash (slotUnit). */
+const SALT = { busy: 1, patient: 2, reason: 3, created: 4, reference: 10 } as const;
+
 export function buildClinicSeed(today: string): ClinicSeed {
   const slots = buildSlots(today);
   const slotsById = new Map(slots.map((slot) => [slot.id, slot]));
+  const doctorsById = new Map(DOCTORS.map((doctor) => [doctor.id, doctor]));
+  const nearlyFullUntil = addDays(today, NEARLY_FULL.days);
+  // A plausible booking date 1 to 10 days before today, so seed appointments don't all look made at once.
+  const bookingDates = Array.from({ length: 10 }, (_, index) => riyadhInstant(addDays(today, -(index + 1)), "10:00"));
+  const bookedOn = (slotHash: number) => bookingDates[Math.floor(slotUnit(slotHash, SALT.created) * bookingDates.length)]!;
   const appointments: SeedAppointment[] = [];
   const usedReferences = new Set(FIXED_APPOINTMENTS.map((fixed) => fixed.reference));
 
@@ -176,27 +189,29 @@ export function buildClinicSeed(today: string): ClinicSeed {
       doctorId: fixed.doctorId,
       patientId: fixed.patient.id,
       reason: fixed.reason,
-      created: bookedOn(today, slot.id),
+      created: bookedOn(fnv1a(`${today}|${slot.id}`)),
     });
   }
 
   const fixedSlotIds = new Set(appointments.map((appointment) => appointment.slotId));
   let counter = 0;
   for (const slot of slots) {
-    if (fixedSlotIds.has(slot.id) || !isBookedInSeed(slot, today)) continue;
-    const doctor = findDoctor(slot.doctorId);
-    const bookedBy = pickPatient(doctor, `${today}|${slot.id}|patient`);
+    if (fixedSlotIds.has(slot.id)) continue;
+    const slotHash = fnv1a(`${today}|${slot.id}`);
+    if (!isBookedInSeed(slot, slotHash, nearlyFullUntil)) continue;
+    const doctor = doctorsById.get(slot.doctorId)!;
+    const bookedBy = pickPatient(doctor, slotUnit(slotHash, SALT.patient));
     const reasons = REASONS[doctor.department][bookedBy.language];
     slot.status = "busy";
     counter++;
     appointments.push({
       id: `appt-seed-${pad(counter, 3)}`,
-      reference: deterministicReference(`${today}|${slot.id}`, usedReferences),
+      reference: deterministicReference(slotHash, usedReferences),
       slotId: slot.id,
       doctorId: doctor.id,
       patientId: bookedBy.id,
-      reason: reasons[Math.floor(hashToUnit(`${today}|${slot.id}|reason`) * reasons.length)],
-      created: bookedOn(today, slot.id),
+      reason: reasons[Math.floor(slotUnit(slotHash, SALT.reason) * reasons.length)]!,
+      created: bookedOn(slotHash),
     });
   }
 
@@ -210,6 +225,7 @@ function buildSlots(today: string): SeedSlot[] {
     const date = addDays(today, offset);
     const weekday = weekdayOf(date);
     if (weekday === FRIDAY) continue;
+    const compactDate = date.replaceAll("-", "");
 
     for (const doctor of DOCTORS) {
       const minutes = findDepartment(doctor.department).appointmentMinutes;
@@ -217,11 +233,12 @@ function buildSlots(today: string): SeedSlot[] {
         const shiftEnd = toMinutes(SHIFTS[shift].end);
         // A slot must end by the end of the shift, hence `+ minutes <=`.
         for (let start = toMinutes(SHIFTS[shift].start); start + minutes <= shiftEnd; start += minutes) {
+          const clock = toClock(start);
           slots.push({
-            id: `slot-${doctor.id}-${date.replaceAll("-", "")}-${toClock(start).replace(":", "")}`,
+            id: `slot-${doctor.id}-${compactDate}-${clock.replace(":", "")}`,
             doctorId: doctor.id,
             date,
-            start: riyadhInstant(date, toClock(start)),
+            start: riyadhInstant(date, clock),
             end: riyadhInstant(date, toClock(start + minutes)),
             status: "free",
           });
@@ -232,10 +249,10 @@ function buildSlots(today: string): SeedSlot[] {
   return slots;
 }
 
-function isBookedInSeed(slot: SeedSlot, today: string): boolean {
-  const inNearlyFullWeek = slot.doctorId === NEARLY_FULL.doctorId && slot.date < addDays(today, NEARLY_FULL.days);
+function isBookedInSeed(slot: SeedSlot, slotHash: number, nearlyFullUntil: string): boolean {
+  const inNearlyFullWeek = slot.doctorId === NEARLY_FULL.doctorId && slot.date < nearlyFullUntil;
   const share = inNearlyFullWeek ? NEARLY_FULL.busyShare : BUSY_SHARE;
-  return hashToUnit(`${today}|${slot.id}|busy`) < share;
+  return slotUnit(slotHash, SALT.busy) < share;
 }
 
 function findFixedSlot(fixed: FixedAppointment, today: string, slotsById: Map<string, SeedSlot>): SeedSlot {
@@ -249,27 +266,24 @@ function findFixedSlot(fixed: FixedAppointment, today: string, slotsById: Map<st
   throw new Error(`No slot for fixed appointment ${fixed.id}`);
 }
 
+const WOMEN = ADULTS.filter((candidate) => candidate.gender === "female");
+
 /** OB/GYN only sees women and Pediatrics only sees children; everyone else can be anyone. */
-function pickPatient(doctor: Doctor, key: string): SeedPatient {
-  const pool =
-    doctor.department === "pediatrics"
-      ? CHILDREN
-      : doctor.department === "obgyn"
-        ? ADULTS.filter((candidate) => candidate.gender === "female")
-        : ADULTS;
-  return pool[Math.floor(hashToUnit(key) * pool.length)];
+function pickPatient(doctor: Doctor, unit: number): SeedPatient {
+  const pool = doctor.department === "pediatrics" ? CHILDREN : doctor.department === "obgyn" ? WOMEN : ADULTS;
+  return pool[Math.floor(unit * pool.length)]!;
 }
 
 /**
- * A reference like SDC-7K2Q derived from the key, drawn again (with a counter) until unused.
+ * A reference like SDC-7K2Q drawn from the slot's hash, drawn again (with a counter) until unused.
  * About 900,000 codes exist and the seed uses under 1,000, so a second draw is already rare;
  * the cap turns a broken hash into an error instead of an endless loop.
  */
-function deterministicReference(key: string, used: Set<string>): string {
+function deterministicReference(slotHash: number, used: Set<string>): string {
   for (let attempt = 0; attempt < 100; attempt++) {
     let code = REFERENCE_PREFIX;
     for (let position = 0; position < 4; position++) {
-      const index = Math.floor(hashToUnit(`${key}|ref|${attempt}|${position}`) * REFERENCE_ALPHABET.length);
+      const index = Math.floor(slotUnit(slotHash, SALT.reference + attempt * 4 + position) * REFERENCE_ALPHABET.length);
       code += REFERENCE_ALPHABET.charAt(index);
     }
     if (!used.has(code)) {
@@ -277,13 +291,7 @@ function deterministicReference(key: string, used: Set<string>): string {
       return code;
     }
   }
-  throw new Error(`No free reference for ${key} after 100 draws: is hashToUnit spreading values?`);
-}
-
-/** A plausible booking date 1 to 10 days before today, so seed appointments don't all look made at once. */
-function bookedOn(today: string, slotId: string): string {
-  const daysBefore = 1 + Math.floor(hashToUnit(`${today}|${slotId}|created`) * 10);
-  return riyadhInstant(addDays(today, -daysBefore), "10:00");
+  throw new Error("No free reference after 100 draws: is the hash spreading values?");
 }
 
 function findDoctor(id: string): Doctor {
@@ -303,17 +311,37 @@ function findDoctor(id: string): Doctor {
  * "fmix32") makes every input bit affect every output bit.
  */
 export function hashToUnit(text: string): number {
+  return finalMix(fnv1a(text)) / 2 ** 32;
+}
+
+/**
+ * A number in [0, 1) for one choice about one slot: the slot's hash mixed with a salt.
+ * Hashing the slot's id once and salting it is much cheaper than hashing a long key per choice,
+ * and finalMix still makes every salt give an unrelated number.
+ */
+function slotUnit(slotHash: number, salt: number): number {
+  return finalMix(slotHash ^ Math.imul(salt, 0x9e3779b1)) / 2 ** 32;
+}
+
+/** 32-bit FNV-1a: a fast, repeatable hash of a string. */
+function fnv1a(text: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index++) {
     hash ^= text.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
+  return hash >>> 0;
+}
+
+/** MurmurHash3's "fmix32": mixes the bits so every input bit affects every output bit. */
+function finalMix(value: number): number {
+  let hash = value;
   hash ^= hash >>> 16;
   hash = Math.imul(hash, 0x85ebca6b);
   hash ^= hash >>> 13;
   hash = Math.imul(hash, 0xc2b2ae35);
   hash ^= hash >>> 16;
-  return (hash >>> 0) / 2 ** 32;
+  return hash >>> 0;
 }
 
 function toMinutes(clock: string): number {

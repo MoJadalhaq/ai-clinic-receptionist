@@ -87,3 +87,18 @@ export function NewChatButton() {
     </button>
   );
 }
+
+/** Link between the patient chat and the staff dashboard, as an icon (on a 375 px phone, words crowd the header). */
+export function PageLink({ href, label, icon }: { href: string; label: string; icon: "chat" | "staff" }) {
+  return (
+    <a href={href} aria-label={label} title={label} className={ICON_BUTTON}>
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        {icon === "chat" ? (
+          <path d="M4 5h16v11H8l-4 4z" strokeLinejoin="round" />
+        ) : (
+          <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" strokeLinejoin="round" />
+        )}
+      </svg>
+    </a>
+  );
+}

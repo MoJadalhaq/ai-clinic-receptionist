@@ -72,6 +72,31 @@ export class MemoryTicketStore implements TicketStore {
   }
 }
 
+// ---- Reads for the staff dashboard (D1 only) ----
+
+/** The dashboard shows the most recent rows only, so a busy demo day can't make every refresh slow. */
+export const TICKET_LIST_LIMIT = 100;
+
+export async function listTickets(db: D1Database): Promise<Ticket[]> {
+  const { results } = await db.prepare("SELECT * FROM tickets ORDER BY id DESC LIMIT ?").bind(TICKET_LIST_LIMIT).all<TicketRow>();
+  return results.map(toTicket);
+}
+
+/** Marks a ticket as handled. Resolving it again keeps the first resolvedAt. Null when there is no such ticket. */
+export async function resolveTicket(db: D1Database, id: number, resolvedAt: string): Promise<Ticket | null> {
+  const row = await db
+    .prepare("UPDATE tickets SET status = 'resolved', resolved_at = COALESCE(resolved_at, ?) WHERE id = ? RETURNING *")
+    .bind(resolvedAt, id)
+    .first<TicketRow>();
+  return row ? toTicket(row) : null;
+}
+
+/** The chat session a ticket came from: undefined when there's no such ticket, null when it didn't come from a chat. */
+export async function ticketSessionId(db: D1Database, id: number): Promise<string | null | undefined> {
+  const row = await db.prepare("SELECT session_id FROM tickets WHERE id = ?").bind(id).first<{ session_id: string | null }>();
+  return row ? row.session_id : undefined;
+}
+
 export function toTicket(row: TicketRow): Ticket {
   return {
     id: row.id,

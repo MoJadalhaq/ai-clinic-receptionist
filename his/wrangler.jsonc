@@ -1,0 +1,27 @@
+/**
+ * The Demo HIS: a second Worker with its own D1 database, speaking a subset of FHIR R4.
+ * It has NO public route. The receptionist reaches it only through a service binding
+ * ("services" in ../wrangler.jsonc). Deploy it first, then the receptionist.
+ * Docs: https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/
+ */
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "clinic-demo-his",
+	"main": "index.ts",
+	"compatibility_date": "2026-11-10",
+	// Not reachable from the internet: no workers.dev address, no preview URLs, no routes.
+	"workers_dev": false,
+	"preview_urls": false,
+	"d1_databases": [
+		{
+			"binding": "HIS_DB",
+			"database_name": "clinic-demo-his-db",
+			// Placeholder: local development ignores it. Replaced with the real id in Phase 6.
+			"database_id": "00000000-0000-0000-0000-000000000001",
+			"migrations_dir": "migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}

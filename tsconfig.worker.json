@@ -23,7 +23,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["worker", "shared", "seed", "fhir", "test"],
+  "include": ["worker", "his", "shared", "seed", "fhir", "test"],
   // The HAPI tests run in Node, not in the Workers runtime (see vitest.hapi.config.ts).
   "exclude": ["test/hapi"]
 }

@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import type { ChatEvent, ChatTurn, ToolCallSummary } from "../../shared/api-types.ts";
+import type { ChatEvent, ChatTurn, FhirCall, ToolCallSummary } from "../../shared/api-types.ts";
 import { sendChat } from "../api/client.ts";
 import type { ClientErrorCode } from "../api/client.ts";
 
 export type ChatMessage =
   | { id: string; role: "patient"; text: string; failed?: boolean }
-  | { id: string; role: "assistant"; text: string; events: ChatEvent[]; toolCalls: ToolCallSummary[] }
+  | { id: string; role: "assistant"; text: string; events: ChatEvent[]; toolCalls: ToolCallSummary[]; fhirCalls: FhirCall[]; replyTo: string }
   | { id: string; role: "error"; error: ClientErrorCode };
 
 interface ChatState {
@@ -13,6 +13,9 @@ interface ChatState {
   sessionId: string;
   messages: ChatMessage[];
   pending: boolean;
+  /** Whether the Behind-the-scenes drawer is open. */
+  drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
   send: (text: string) => Promise<void>;
   /** Sends the last failed message again. */
   retry: () => Promise<void>;
@@ -36,6 +39,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   sessionId: crypto.randomUUID(),
   messages: [],
   pending: false,
+  drawerOpen: false,
+  setDrawerOpen: (open) => set({ drawerOpen: open }),
 
   async send(text) {
     const message = text.trim();
@@ -58,6 +63,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         text: result.reply,
         events: result.events,
         toolCalls: result.toolCalls,
+        fhirCalls: result.fhirCalls ?? [],
+        replyTo: message,
       };
       set((state) => ({ messages: [...state.messages, reply], pending: false }));
     } else {

@@ -10,7 +10,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 | 1 | Foundation: base copied from the hotel repo and rebranded, HAPI FHIR in Docker, seed script, HAPI probe tests | **Done** |
 | 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | **Done** |
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | **Done** |
-| 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | Not started |
+| 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | **Done** |
 | 5 | Evals: cases, baseline, fixes, rerun | Not started |
 | 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | Not started |
 
@@ -42,6 +42,20 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 - **Gemini free tier:** a 429 (requests per minute) after about 14 calls in a few minutes, then repeated **503 "high demand"** even after the adapter's retry. `npm run chat` got a `--delay` option for scripted runs; the evals will need the same spacing as the hotel's. If the hotel demo shares the API key, test runs come out of its daily quota.
 - **One UI bug found in the browser:** a bubble with an Arabic paragraph and then an English one took its direction from the first letter for both, so the English paragraph's full stop jumped to the start of its line. Each paragraph now gets its own `dir="auto"`.
 - `wrangler types` typed the empty `FHIR_BASE_URL` var as the literal `""`, so no real URL type-checked. `cf-typegen` now runs `wrangler types --strict-vars=false`.
+
+**Findings from Phase 4** (Demo HIS on local D1, HAPI FHIR 8.12.0, 2026-12-01):
+- **The contract suite passes on all 3 backends: 35/35 on memory, on the Demo HIS (in the Workers runtime) and on HAPI FHIR.** The 2 new tests cover the staff dashboard's reads (`listAppointments`, `listSlots`).
+- **The two probes came first, and both hold.** D1 triggers with `RAISE(ABORT)` work inside `db.batch`, and the whole batch rolls back, earlier statements included (`his/d1-probes.test.ts`, 4/4). The service binding to the auxiliary Worker works under `vite dev`: `/api/health` reached the Demo HIS ("Seaside Demo HIS 1.0.0") through it. No `wrangler dev` fallback needed.
+- **10 simultaneous booking transactions with the same If-Match on the Demo HIS: one 200 and nine 412s**, exactly one Appointment. The Demo HIS answers 412 Precondition Failed (what the FHIR spec says) where HAPI answers 409; the adapter accepts both.
+- **Bug found by that test and fixed:** a transaction wrote the history row before updating the resource. Losers of the race then failed on the history table's primary key (a 500) before the version trigger could refuse them (a 412). Now the update comes first.
+- **CPU, measured in Node on this laptop, not yet in Workers** (wall time of synchronous work, with a stand-in D1 that only collects statements):
+  - Building the seed: ~2 ms warm, ~6.5 ms on a first run. Early in Phase 4 it was 12 to 14 ms warm; it now hashes each slot's id once and derives every decision from that hash with a salt, and computes per-day values once.
+  - A full Demo HIS rebuild in one request: ~11 ms warm, ~22 ms cold. Over the Free plan's 10 ms, so it runs in **3 requests: ~4 / 4 / 6.5 ms warm**. A cold isolate's first part still took 12 to 16 ms, so a failed rebuild is run once more from part 0, on the warm isolate (tested). Production CPU is measured in Phase 6.
+- **D1 rows written by one reset: 8,124** (as local D1 reports them; deletes and index entries count). The Reset button's daily cap went from 10 to **5**, so 6 resets a day stay under half of the Free plan's 100,000; a test fails if the seed grows past that.
+- **D1 rows read by one dashboard poll: 480** with 400 logged calls and 30 tickets (the day's FHIR statistics scan the whole log). Polling every 5 s, one dashboard left open would use up the 5 million rows a day in about 11 hours. The dashboard now pauses after 10 minutes without a click, key or scroll, and says so (checked in the browser with a 5-second setting).
+- **A live turn against HAPI in Docker:** "ابغى اقرب موعد عند دكتورة الجلدية" made 3 FHIR calls (roles with practitioners, schedules, one Slot search), **61 ms in total**, all visible in the Behind-the-scenes drawer and the dashboard's integration log, with each call's JSON. Local numbers only; the README's numbers come from production in Phase 6.
+- **The log shows no patient details:** a test books for a new patient through the recorder and finds none of the name, phone or visit reason in any recorded call. Phones in the URL (`Patient?phone=`) are masked too, and only free-text fields are searched for phone numbers, so ids that happen to contain digits are left alone.
+- **One UI bug found in the browser:** the drawer's total said "3 استدعاء"; Arabic counts 3 to 10 with the plural. The count now follows the Arabic rules (1, 2, 3 to 10, 11 and up).
 
 ---
 
@@ -245,9 +259,13 @@ The rules (confirmation, phone-in-message, abuse limit, matching names, Friday, 
 
 ## 7. Data
 
-**Receptionist D1** (`migrations/`): `tickets` (hotel shape; new reasons `emergency`, `medical_question`, `complaint`, `insurance_approval`, `request_human`, `other`; plus `notes` for flags such as "phone matched a different name"), `conversations` (as the hotel), `usage_counters` (as the hotel), and `integration_log (id, session_id, created_at, method, path, query, status, duration_ms, request_body, response_body)` with bodies masked and cut to about 4 KB.
+**Receptionist D1** (`migrations/`): `tickets` (hotel shape; new reasons `emergency`, `medical_question`, `complaint`, `insurance_approval`, `request_human`, `other`; plus `notes` for flags such as "phone matched a different name"), `conversations` (as the hotel), `usage_counters` (as the hotel; also counts the day's resets), and `integration_log (id, session_id, created_at, operation, method, path, status, duration_ms, request_body, response_body)`. Bodies are masked before they are stored (patient names, phones, visit reasons) and cut to 6,000 characters; Bundles keep their first 3 entries.
 
-**Demo HIS D1** (`his/migrations/`): one table per resource type (`organization`, `location`, `healthcare_service`, `practitioner`, `practitioner_role`, `schedule`, `slot`, `patient`, `appointment`). Each has `id`, `version_id`, `last_updated`, `body` (JSON) and its search columns. Plus `resource_history` for earlier versions. Final shape in Phase 4.
+**Demo HIS D1** (`his/migrations/0001_init.sql`), as built in Phase 4: three tables instead of one per type.
+- `resources (type, id, version_id, last_updated, body, …search columns)`: every resource except Slots. `body` is the JSON without `resourceType`, `id` and `meta`, which come from columns. The search columns are copied out on write (`his/search-columns.ts`): `active`, `status`, `start_utc`, `phone`, `identifier`, `patient_id`, `practitioner_id`.
+- `slots (id, version_id, last_updated, schedule_id, status, start_text, end_text, start_utc)`: Slots are 3 in 4 of all resources and have a fixed shape, so they are plain columns and their JSON is rebuilt on read. Smaller rows, and a reset writes less.
+- `history (type, id, version_id, last_updated, body)`: earlier versions, for `_history/{v}` reads.
+- Triggers on both tables refuse any update that doesn't raise `version_id` by exactly 1, with `RAISE(ABORT, 'version_conflict')`. That is the If-Match check made atomic: the transaction reads versions first, and if another request changed the row in between, the trigger aborts the whole D1 batch.
 
 ---
 
@@ -299,7 +317,8 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 ├── migrations/                       receptionist D1: tickets, conversations, usage counters (P1), integration log (P4)
 ├── fhir/                             FHIR vocabulary shared by the receptionist, the seed and the Demo HIS
 │   ├── types.ts                      (P1) hand-written FHIR R4 subset
-│   └── codes.ts                      (P1) code and identifier systems, verified SNOMED codes with source
+│   ├── codes.ts                      (P1) code and identifier systems, verified SNOMED codes with source
+│   └── references.ts                 (P4) "Type/id" → id, shared by the adapter and the HIS
 ├── seed/                             the fictional clinic, shared by every backend
 │   ├── clinic.ts                     (P1) departments, doctors, hours, appointment lengths
 │   ├── generate.ts                   (P1) 14 days of slots + seed patients and appointments, from today
@@ -327,27 +346,31 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   │   │   ├── client.ts             (P2) read, search, paging, transaction, If-Match, OperationOutcome
 │   │   │   ├── free-slots.ts         (P2) Slot search Bundle → FreeSlot[] (written by Claude at your request)
 │   │   │   ├── mapping.ts            (P2) FHIR ↔ domain, the resources we write
-│   │   │   └── logging-fetch.ts      (P4) fetch decorator for the integration log
+│   │   │   ├── logging-fetch.ts      (P4) fetch decorator for the integration log, 25 calls per turn at most
+│   │   │   └── masking.ts            (P4) what the log may show: names, phones and visit reasons hidden
 │   │   └── scheduling.contract.ts    (P2) the shared suite, concurrency test included
 │   ├── tools/                        (P3) args, tool-types, shared-failures, views (slots and cards for the model), one file per tool
 │   ├── ai/                           (P3) agent, gemini, system-prompt, tool-declarations
-│   ├── data/                         (P3) clinic-kb, tickets; (P4) conversations, integration-log, reset
+│   ├── data/                         (P3) clinic-kb, tickets; (P4) conversations, integration-log, reset-demo
 │   ├── middleware/daily-quota.ts     (P3) from the hotel
 │   ├── routes/                       (P3) chat.ts; (P4) staff.ts
 │   └── scheduling/from-env.ts        (P3) the hospital system from configuration (FHIR_BASE_URL); (P4) the service binding
 ├── his/                              (P4) the Demo HIS Worker: a FHIR R4 subset on D1
-│   ├── wrangler.jsonc                no routes, workers_dev false, own D1
-│   ├── migrations/
-│   ├── index.ts                      Hono app: /fhir/metadata, read, search, create, update, transaction, /admin/reset
-│   ├── capability-statement.ts
-│   ├── store.ts                      tables, versions, history
-│   ├── search.ts                     supported parameters → SQL
-│   ├── transaction.ts                Bundle → one D1 batch
-│   └── outcome.ts                    OperationOutcome responses
+│   ├── wrangler.jsonc                no routes, workers_dev false, preview_urls false, own D1
+│   ├── migrations/0001_init.sql      resources, slots, history, version triggers
+│   ├── index.ts                      Hono app: /fhir/metadata, read, vread, search, transaction, /admin/reset
+│   ├── capability-statement.ts       what this server supports, and nothing more
+│   ├── store.ts                      rows ↔ resources, inserts, versioned updates with history
+│   ├── search-columns.ts             the fields searches need, copied out on write
+│   ├── search.ts                     supported parameters → SQL; anything else is a 400
+│   ├── transaction.ts                Bundle → If-Match checks → one D1 batch
+│   ├── reset.ts                      rebuild the clinic from the seed, in parts
+│   ├── outcome.ts                    OperationOutcome responses
+│   └── *.test.ts                     D1 probes, FHIR behaviour, the contract suite on the HIS
 ├── src/                              React app
 │   ├── pages/PatientChat.tsx         (P3)
 │   ├── pages/StaffDashboard.tsx      (P4)
-│   ├── components/                   (P3) chat, AppointmentCard; (P4) BehindTheScenes drawer, staff/*
+│   ├── components/                   (P3) chat, AppointmentCard; (P4) BehindTheScenes drawer, FhirCallView, staff/ (stats, tickets, schedule, call log)
 │   ├── i18n/strings.ts, store/, api/, lib/
 ├── scripts/
 │   ├── fhir-http.ts                  (P1) base URL and POST helper for the scripts
@@ -491,10 +514,11 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | Risk | Mitigation |
 |---|---|
 | HAPI doesn't roll back a transaction on a stale `ifMatch`, or misbehaves under 10 parallel requests on H2 | Phase 1 probe test, Phase 2 concurrency test; stop and report before working around it |
-| Free plan, 10 ms CPU: nightly reseed (~2,300 slots) or the dashboard parsing a week of slots | Measure in Phase 4; trim fields with `_elements`, chunk the reseed, or shrink the demo. The Free plan is a hard limit |
-| D1 free writes (100,000 rows a day): each reseed writes ~5,000 rows | One row per slot (no index tables), a global daily cap on the Reset button |
+| Free plan, 10 ms CPU: nightly reseed (~2,300 slots) or the dashboard parsing a week of slots | Measured in Node in Phase 4: the reseed runs in 3 requests (~4 to 6.5 ms each warm) and starts over once if a part fails. A cold first part measured 12 to 16 ms, so Phase 6 checks production CPU; if parts still fail, raise `RESET_PARTS` or shrink the demo |
+| D1 free writes (100,000 rows a day): each reseed writes 8,124 rows (measured) | Slots as plain rows, a global cap of 5 button resets a day (6 resets ≈ 49,000 rows), enforced by a test |
+| D1 free reads (5 million rows a day): a dashboard poll reads ~480 rows on a busy day | Polling stops in background tabs and after 10 idle minutes |
 | 32 Worker invocations per request through the binding | About 5 FHIR calls per booking turn; a per-turn budget in the logging fetch |
-| The service binding to an auxiliary Worker in `vite dev` isn't documented | Phase 4 probe; fallback: `wrangler dev` for the HIS |
+| The service binding to an auxiliary Worker in `vite dev` isn't documented | Phase 4 probe: it works |
 | Workers-runtime tests may not reach `localhost:8080` | Phase 2 check; fallback: a Node-only Vitest config for HAPI |
 | The translation extension is draft (maturity 1) | Probe test; fallback: Arabic labels in the knowledge base |
 | Emergency keywords: false negatives and false positives | Normalized Arabic, broad lists, unit tests, a fixed message that errs on the safe side; documented as a safety net |
@@ -523,3 +547,4 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | 2026-11-29 | Phase 1. FHIR types and codes live in a top-level `fhir/` folder, shared by the receptionist, the seed and the Demo HIS, and were written now because the seed needs them. HAPI tests run in Node (`vitest.hapi.config.ts`). HAPI's search-result cache is turned off (`reuse_cached_search_results_millis: 0`) after a probe showed it serves stale slots. Seed patients are drawn from fixed pools (children for Pediatrics, women for OB/GYN). Four seed appointments have fixed references for the evals and docs. |
 | 2026-11-29 | Phase 2. The interface hides versions and If-Match: each write method reads what it needs and sends one transaction, and retries a booking once after a conflict. The FHIR implementation loads the doctor directory (roles, practitioners, schedules) once per instance, i.e. once per chat turn. Doctor filters run in code, because FHIR's `name` search can't match "ليلى" or "al harbi". `BookingRequest.patient` is `{ kind: "existing", record }` or `{ kind: "new", name, phone }`. The staff dashboard's methods wait for Phase 4. The HAPI test files run one after another (`fileParallelism: false`), because the contract suite wipes the shared server. `parseFreeSlots` was written by Claude, at your request. |
 | 2026-12-01 | Phase 3. The emergency check runs before the model and records its ticket as a handoff_to_staff tool call, so later turns know staff were alerted. Confirmation (guest_confirmed plus the phone-in-this-message rule) applies to booking, cancelling and rescheduling alike. A phone number already used by a different name gets a new Patient and a low-urgency staff ticket with notes "phone_shared_with_different_name". Rescheduling stays within the department. When a slot is taken, alternatives offer the same doctor first (the patient may have chosen them on purpose), then the department. Fictional insurers: Oasis, Dune and Coral "Demo" names. Self-pay prices are fictional and in the knowledge base. The staff link and the dashboard wait for Phase 4. |
+| 2026-12-01 | Phase 4. The Demo HIS stores resources in 3 D1 tables (resources, slots as plain columns, history) with triggers that make the If-Match check atomic, and answers a stale If-Match with 412. Its search is strict: a parameter it doesn't support is a 400, never silently ignored, and its CapabilityStatement lists only what it supports (`_count` up to 1000). It has no public URL (`workers_dev` and `preview_urls` off) and is reached only through the `HIS` service binding, `/admin/reset` included. An empty `FHIR_BASE_URL` means "the Demo HIS" (production); locally it points at HAPI. FHIR calls are recorded by a fetch decorator and masked as they are recorded, at most 25 per chat turn, and saved after the reply is sent. The staff dashboard has no sign-in (demo mode): phones and patient names are masked on the server, session ids are shown as a 4-character chat tag, and the two actions that change data are rate-limited per visitor. Reset (nightly Cron Trigger at 00:00 UTC, 03:00 in Riyadh, and the button) rebuilds the Demo HIS in 3 requests, starts over once if one fails, keeps today's message counters, never touches HAPI, and is capped at 5 button presses a day. The dashboard polls every 5 s (tickets, log) and 60 s (the week from FHIR), and stops in background tabs and after 10 idle minutes. |
