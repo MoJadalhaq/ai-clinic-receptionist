@@ -45,9 +45,10 @@ The model never talks to the hospital system. It calls eight tools (`get_clinic_
 
 The live site can't run HAPI FHIR (Java) on Cloudflare Workers, so it books into the **Demo HIS**: a second Worker with its own D1 database that implements only the FHIR R4 subset the receptionist uses (read, search, transaction Bundles, versions with `If-Match`) and says so in its CapabilityStatement. It has no public URL; the receptionist reaches it through a service binding.
 
-Measured in tests:
+Measured:
 - **One contract suite, 35 tests, passing on all 3 backends:** the in-memory system, HAPI FHIR and the Demo HIS.
 - **10 parallel bookings of one slot: exactly 1 succeeded, 9 got `slot_taken`**, on HAPI FHIR and on the Demo HIS, with no stray patient records from the losers. Each booking is one FHIR transaction whose slot update only applies if the slot's version hasn't changed.
+- **Median FHIR round trip per booking on the live site: 82 ms**, from the integration log: the booking transaction took 78, 82 and 87 ms in the first 3 production bookings (1 December 2026). The first booking's whole turn made 7 FHIR calls, 329 ms in total.
 - **The integration log carries no patient details:** a test books for a new patient and finds none of the name, phone or visit reason in any recorded FHIR call.
 
 Connecting to a real hospital (its own FHIR API with SMART Backend Services, HL7 v2 scheduling messages, a vendor API, or no API at all) and the production concerns (identity verification, Saudi PDPL, data residency, audit) are in [INTEGRATION.md](INTEGRATION.md).

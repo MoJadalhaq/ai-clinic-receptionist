@@ -3,27 +3,37 @@
 What has to be done by hand to put the demo live and the repository public. Commands are for
 PowerShell, run from the project folder. Nothing here needs Docker.
 
+**Status, 1 December 2026:** steps 1 to 4 are done and the demo is live at
+<https://clinic.jadalhaq.com>. Left: step 5 (GitHub) and step 6.
+
+**If `wrangler login` fails with ECONNRESET** although the browser reaches Cloudflare: on some
+networks Node's IPv6 connections get reset. Prefer IPv4 for that terminal, then run the command again:
+
+```powershell
+$env:NODE_OPTIONS = '--dns-result-order=ipv4first'
+```
+
 ## 1. Gemini API key
 
-- [ ] In [Google AI Studio](https://aistudio.google.com), create an API key in a **separate Google
+- [x] In [Google AI Studio](https://aistudio.google.com), create an API key in a **separate Google
       Cloud project** for this demo. Gemini rate limits apply per project, not per key, and the daily
       quota resets at midnight Pacific time ([rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)).
       A separate project keeps the clinic demo, the hotel demo and eval runs from using up each
       other's quota.
-- [ ] Never paste it into a file that git tracks. It goes into Cloudflare as a secret (step 2), and
+- [x] Never paste it into a file that git tracks. It goes into Cloudflare as a secret (step 2), and
       into `.dev.vars` (git-ignored) only if you want local evals to use it.
 
 ## 2. Cloudflare: both Workers
 
 Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo already uses it).
 
-- [ ] Log in (opens the browser):
+- [x] Log in (opens the browser):
 
   ```powershell
   npx wrangler login
   ```
 
-- [ ] Create the two databases, and put each printed `database_id` in its config:
+- [x] Create the two databases, and put each printed `database_id` in its config:
   `clinic-receptionist-db` → `wrangler.jsonc`, `clinic-demo-his-db` → `his/wrangler.jsonc`. The ids
   are not secrets; commit them.
 
@@ -34,13 +44,13 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
   npx wrangler d1 create clinic-demo-his-db
   ```
 
-- [ ] Create the tables in both:
+- [x] Create the tables in both:
 
   ```powershell
   npm run db:migrate:remote
   ```
 
-- [ ] Build and deploy: the Demo HIS first (the receptionist's service binding needs it), then the
+- [x] Build and deploy: the Demo HIS first (the receptionist's service binding needs it), then the
   receptionist on `clinic.jadalhaq.com`. Cloudflare creates the DNS record and the certificate for
   the custom domain; make sure no other DNS record is already named `clinic`.
 
@@ -48,30 +58,30 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
   npm run deploy
   ```
 
-- [ ] Add the Gemini key as a secret (it asks for the value; paste it there):
+- [x] Add the Gemini key as a secret (it asks for the value; paste it there):
 
   ```powershell
   npx wrangler secret put GEMINI_API_KEY
   ```
 
-- [ ] Load the clinic into the Demo HIS: open <https://clinic.jadalhaq.com/staff> and press
+- [x] Load the clinic into the Demo HIS: open <https://clinic.jadalhaq.com/staff> and press
   **Reset**. After that, the Cron Trigger rebuilds it every night at 03:00 Riyadh time.
 
 ## 3. Check the live site
 
-- [ ] <https://clinic.jadalhaq.com/api/health> answers, with the hospital system as the Demo HIS.
-- [ ] The **Schedule** tab on `/staff` shows the week (it is read from the Demo HIS over FHIR).
-- [ ] A booking in the chat works end to end, the **Behind the scenes** drawer shows its FHIR calls,
+- [x] <https://clinic.jadalhaq.com/api/health> answers, with the hospital system as the Demo HIS.
+- [x] The **Schedule** tab on `/staff` shows the week (it is read from the Demo HIS over FHIR).
+- [x] A booking in the chat works end to end, the **Behind the scenes** drawer shows its FHIR calls,
       and the appointment appears on `/staff`.
-- [ ] The emergency message appears for `My dad has chest pain and he can't breathe properly`.
-- [ ] The Demo HIS has no public address: in the Cloudflare dashboard, `clinic-demo-his` has no
+- [x] The emergency message appears for `My dad has chest pain and he can't breathe properly`.
+- [x] The Demo HIS has no public address: in the Cloudflare dashboard, `clinic-demo-his` has no
       routes, custom domains, `workers.dev` route or preview URLs.
 
 ## 4. Production numbers for the README
 
-- [ ] After a few bookings, the dashboard's **Integration log** shows the median booking time
+- [x] After a few bookings, the dashboard's **Integration log** shows the median booking time
       (`transaction: book`) for the day. That is the README's "median FHIR round trip per booking".
-- [ ] CPU time of the reset: in the Cloudflare dashboard, `clinic-demo-his` → Observability, look at
+- [x] CPU time of the reset: in the Cloudflare dashboard, `clinic-demo-his` → Observability, look at
       the CPU time of the `/admin/reset` requests (3 per reset). The Free plan allows 10 ms per
       request; if parts fail with a CPU-limit error, raise `RESET_PARTS` in
       `worker/data/reset-demo.ts`.
