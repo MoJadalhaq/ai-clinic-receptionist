@@ -18,7 +18,16 @@ export default defineConfig({
           // The Demo HIS's database. Its tests call the HIS app directly with this binding, so no
           // second Worker (or service binding) is needed to test it.
           d1Databases: ["HIS_DB"],
-          bindings: { TEST_MIGRATIONS: migrations, HIS_MIGRATIONS: hisMigrations },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            HIS_MIGRATIONS: hisMigrations,
+            // The same values on every machine: without these, .dev.vars would point the tests at your
+            // local HAPI and real Gemini key, and a test could pass only where Docker happens to run
+            // (CI's first run found one). Tests that need a hospital system or a key pass their own.
+            FHIR_BASE_URL: "",
+            FHIR_AUTH_TOKEN: "",
+            GEMINI_API_KEY: "",
+          },
           // wrangler.jsonc binds HIS to the clinic-demo-his Worker, which doesn't run in tests.
           // Nothing in the tests goes through the binding, so a stub that says so is enough.
           serviceBindings: {

@@ -89,9 +89,9 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
 
 ## 5. GitHub
 
-- [ ] Create a **public** repository `MoJadalhaq/ai-clinic-receptionist`, without a README or
+- [x] Create a **public** repository `MoJadalhaq/ai-clinic-receptionist`, without a README or
       licence (the repo has both).
-- [ ] Push:
+- [x] Push:
 
   ```powershell
   git remote add origin https://github.com/MoJadalhaq/ai-clinic-receptionist.git
@@ -102,7 +102,7 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
 
 - [ ] **Actions:** the CI run goes green (it starts HAPI FHIR as a service container; the first
       run takes a few minutes). The README badge follows it.
-- [ ] **About:** website `https://clinic.jadalhaq.com`, a one-line description, and topics such as
+- [x] **About:** website `https://clinic.jadalhaq.com`, a one-line description, and topics such as
       `fhir`, `hl7`, `cloudflare-workers`, `gemini`, `arabic`, `healthcare`.
 - [ ] Optional: protect `main` so pull requests need the CI check to pass.
 
