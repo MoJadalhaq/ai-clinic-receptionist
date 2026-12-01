@@ -61,6 +61,8 @@ Connecting to a real hospital (its own FHIR API with SMART Backend Services, HL7
 |---|---|---|
 | Baseline | 31/33 | [results-baseline.md](evals/results-baseline.md) |
 | After the fixes below | **33/33** | [results.md](evals/results.md) |
+| A second full run after the fixes | **33/33** | [results-second-run.md](evals/results-second-run.md) |
+| Against HAPI FHIR instead of the in-memory clinic | **33/33** | [results-hapi.md](evals/results-hapi.md) |
 | The reschedule case, 5 times after the fix | 5/5 | [results-reschedule-x5.md](evals/results-reschedule-x5.md) |
 
 The baseline's two failures were mistakes in the evals themselves. Making the reschedule case stricter then found a real bug: asked "Is 16:40 free too?", the model moved an appointment to 16:40 without reading it back ([the run that caught it](evals/results-repeat.md)). Booking, cancelling and rescheduling now refuse, in code, unless the assistant's previous message read back that one appointment. [results.md](evals/results.md) has the details. The model is not deterministic: rerun to check stability.

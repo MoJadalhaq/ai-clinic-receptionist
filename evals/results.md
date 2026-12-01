@@ -36,8 +36,9 @@ the yes. The fix that holds, in code and prompt:
 - The system prompt says a pick from a list, or a question about a time, is not a yes.
 
 After it: the reschedule case passed [5 of 5 repeats](results-reschedule-x5.md), and this full run
-passed 33/33. A second full run after the fix stopped at case 18, when the free tier's daily request
-quota ran out (its 17 finished cases passed); it is not saved here.
+passed 33/33. A first attempt at a second full run stopped at case 18, when the free tier's daily
+request quota ran out; once the quota reset, [the second full run](results-second-run.md) passed
+33/33 too, and so did [a run against HAPI FHIR](results-hapi.md) instead of the in-memory clinic.
 
 | Category | Passed |
 |---|---|

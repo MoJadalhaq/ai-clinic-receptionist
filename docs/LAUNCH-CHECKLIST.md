@@ -5,7 +5,8 @@ PowerShell, run from the project folder. Nothing here needs Docker.
 
 **Status, 1 December 2026:** steps 1 to 5 are done: the demo is live at
 <https://clinic.jadalhaq.com> and the code at <https://github.com/MoJadalhaq/ai-clinic-receptionist>,
-with CI green. Left: step 6, and optionally protecting `main`.
+with CI green, and the evals pass 33/33 again and against HAPI. Left: only optional items
+(protecting `main`, screenshots for the README).
 
 **If `wrangler login` fails with ECONNRESET** although the browser reaches Cloudflare: on some
 networks Node's IPv6 connections get reset. Prefer IPv4 for that terminal, then run the command again:
@@ -109,7 +110,7 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
 
 ## 6. When the Gemini quota allows
 
-- [ ] A second full eval run after the read-back fix (the first stopped at case 18 when the quota ran
+- [x] A second full eval run after the read-back fix (the first stopped at case 18 when the quota ran
       out), and the model-driven cases against HAPI (`npm run eval -- --backend=hapi`, with Docker
       running). Afterwards, `npm run hapi:reset` puts today's clinic back in HAPI.
 - [ ] Optional: screenshots of the chat with the drawer open and of `/staff`, for the README.
