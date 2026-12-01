@@ -3,8 +3,9 @@
 What has to be done by hand to put the demo live and the repository public. Commands are for
 PowerShell, run from the project folder. Nothing here needs Docker.
 
-**Status, 1 December 2026:** steps 1 to 4 are done and the demo is live at
-<https://clinic.jadalhaq.com>. Left: step 5 (GitHub) and step 6.
+**Status, 1 December 2026:** steps 1 to 5 are done: the demo is live at
+<https://clinic.jadalhaq.com> and the code at <https://github.com/MoJadalhaq/ai-clinic-receptionist>,
+with CI green. Left: step 6, and optionally protecting `main`.
 
 **If `wrangler login` fails with ECONNRESET** although the browser reaches Cloudflare: on some
 networks Node's IPv6 connections get reset. Prefer IPv4 for that terminal, then run the command again:
@@ -100,7 +101,7 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
   git push -u origin main
   ```
 
-- [ ] **Actions:** the CI run goes green (it starts HAPI FHIR as a service container; the first
+- [x] **Actions:** the CI run goes green (it starts HAPI FHIR as a service container; the first
       run takes a few minutes). The README badge follows it.
 - [x] **About:** website `https://clinic.jadalhaq.com`, a one-line description, and topics such as
       `fhir`, `hl7`, `cloudflare-workers`, `gemini`, `arabic`, `healthcare`.

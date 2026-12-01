@@ -12,7 +12,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | **Done** |
 | 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | **Done** |
 | 5 | Evals: cases, baseline, fixes, rerun | **Done** |
-| 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | **Done**, live at clinic.jadalhaq.com; GitHub and a second eval run are left ([LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md)) |
+| 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | **Done**: live at clinic.jadalhaq.com, public on GitHub with CI green; a second eval run is left ([LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md)) |
 
 **Findings from Phase 1** (HAPI FHIR 8.12.0 in Docker, `test/hapi/hapi-probes.test.ts`, 12/12 passing):
 - **The booking transaction works as decision 6 needs.** A transaction whose Slot `ifMatch` is stale is refused with **409** ("HAPI-0989: Trying to update Slot/…/_history/1 but this is not the current version"), and the Appointment in the same Bundle is **not** created. With the current version: 200, Appointment created, Slot busy at version 2. The 10-parallel test follows in Phase 2.
