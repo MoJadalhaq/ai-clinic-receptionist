@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  dateOfEpochDay,
   daysBetween,
+  epochDay,
   FRIDAY,
   isIsoDate,
   nextWeekday,
@@ -59,6 +61,19 @@ describe("date arithmetic", () => {
   it("knows the day of the week", () => {
     expect(weekdayOf("2026-11-12")).toBe(THURSDAY);
     expect(weekdayOf("2026-11-13")).toBe(FRIDAY);
+  });
+
+  it("agrees with Date on every day from 2023 to 2032 (the arithmetic uses no Date objects)", () => {
+    const start = Date.UTC(2023, 0, 1);
+    for (let day = 0; day < 3653; day++) {
+      const moment = new Date(start + day * 86_400_000);
+      const date = moment.toISOString().slice(0, 10);
+      expect(epochDay(date)).toBe(Math.round(moment.getTime() / 86_400_000));
+      expect(dateOfEpochDay(epochDay(date))).toBe(date);
+      expect(weekdayOf(date)).toBe(moment.getUTCDay());
+      expect(addDays(date, 1)).toBe(new Date(moment.getTime() + 86_400_000).toISOString().slice(0, 10));
+      expect(addDays(date, -400)).toBe(new Date(moment.getTime() - 400 * 86_400_000).toISOString().slice(0, 10));
+    }
   });
 });
 

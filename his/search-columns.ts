@@ -4,6 +4,7 @@
 
 import { idFromReference } from "../fhir/references.ts";
 import type { ClinicResource } from "../fhir/types.ts";
+import { addDays, dateOfEpochDay, epochDay } from "../worker/domain/dates.ts";
 
 export interface SearchColumns {
   active: number | null;
@@ -25,9 +26,24 @@ const NONE: SearchColumns = {
   practitioner_id: null,
 };
 
-/** An instant in UTC with milliseconds, e.g. "2026-12-10T13:40:00.000Z". Values in this form sort and compare as text. */
+/** A whole-second instant in Riyadh time, the form every seed and adapter instant takes. */
+const RIYADH_INSTANT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)\+03:00$/;
+
+/**
+ * An instant in UTC with milliseconds, e.g. "2026-12-10T13:40:00.000Z". Values in this form sort and
+ * compare as text. Riyadh instants are shifted by 3 hours with string arithmetic: a reset writes
+ * one per slot, and Date's parse-and-format was the largest single cost on a cold isolate.
+ * Anything else goes through Date. A test checks both give the same text.
+ */
 export function toUtc(instant: string): string {
-  return new Date(instant).toISOString();
+  const match = RIYADH_INSTANT.exec(instant);
+  const [, date, hours, minutes, seconds] = (match ?? []) as unknown as [string, string, string, string, string];
+  // Not a Riyadh instant, or not a real date (2026-02-30): Date decides, and throws as before.
+  if (!match || dateOfEpochDay(epochDay(date)) !== date) return new Date(instant).toISOString();
+  const utcHours = Number(hours) - 3;
+  const utcDate = utcHours < 0 ? addDays(date, -1) : date;
+  const hh = (utcHours + 24) % 24;
+  return `${utcDate}T${hh < 10 ? "0" : ""}${hh}:${minutes}:${seconds}.000Z`;
 }
 
 export function searchColumns(resource: ClinicResource): SearchColumns {

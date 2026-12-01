@@ -248,7 +248,9 @@ export class FhirSchedulingSystem implements SchedulingSystem {
   async listAppointments(from: string, to: string): Promise<AppointmentDetails[]> {
     const { matches, included } = await this.client.searchAll<Appointment>(
       "Appointment",
-      { date: [`ge${from}`, `lt${to}`], status: "booked", _include: "Appointment:patient", _sort: "date", _count: "200" },
+      // 100 per page: on the Demo HIS a page of 200 with their patients cost 11 ms of CPU, over the
+      // Free plan's 10 ms per request, and the dashboard asks every minute.
+      { date: [`ge${from}`, `lt${to}`], status: "booked", _include: "Appointment:patient", _sort: "date", _count: "100" },
       MAX_STAFF_PAGES,
     );
     const patients = new Map(included.filter((resource): resource is Patient => resource.resourceType === "Patient").map((patient) => [patient.id, patient]));
@@ -272,8 +274,9 @@ export class FhirSchedulingSystem implements SchedulingSystem {
         start: [`ge${from}`, `lt${to}`],
         _sort: "start",
         // A week is about 1,100 slots. Servers cap page sizes (HAPI's default cap is lower), and
-        // searchAll follows the next-page links for the rest.
-        _count: "1000",
+        // searchAll follows the next-page links for the rest. 500 per page keeps each request of the
+        // Demo HIS well inside the Free plan's 10 ms of CPU (a page of 1,000 measured 7 ms).
+        _count: "500",
       },
       MAX_STAFF_PAGES,
     );

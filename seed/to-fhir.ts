@@ -258,18 +258,50 @@ export function appointment(seedAppointment: SeedAppointment, lookup: SeedLookup
  * listed before it. Servers that check references on write (HAPI does) then accept them in batches.
  */
 export function clinicResources(seed: ClinicSeed): ClinicResource[] {
-  const lookup = seedLookup(seed);
+  return clinicResourceSlice(seed, 0, clinicResourceCount(seed));
+}
+
+/** The clinic as consecutive runs of resources: how many, and how to build the i-th one. */
+function clinicSections(seed: ClinicSeed): [count: number, build: (index: number) => ClinicResource][] {
+  let lookup: SeedLookup | undefined;
   return [
-    organization(),
-    location(),
-    ...DEPARTMENTS.map(healthcareService),
-    ...DOCTORS.map(practitioner),
-    ...DOCTORS.map(practitionerRole),
-    ...DOCTORS.map((doctor) => schedule(doctor, seed.today)),
-    ...seed.slots.map(slot),
-    ...seed.patients.map(patient),
-    ...seed.appointments.map((seedAppointment) => appointment(seedAppointment, lookup)),
+    [1, () => organization()],
+    [1, () => location()],
+    [DEPARTMENTS.length, (index) => healthcareService(DEPARTMENTS[index]!)],
+    [DOCTORS.length, (index) => practitioner(DOCTORS[index]!)],
+    [DOCTORS.length, (index) => practitionerRole(DOCTORS[index]!)],
+    [DOCTORS.length, (index) => schedule(DOCTORS[index]!, seed.today)],
+    [seed.slots.length, (index) => slot(seed.slots[index]!)],
+    [seed.patients.length, (index) => patient(seed.patients[index]!)],
+    // The lookup is built only if this slice has appointments in it.
+    [seed.appointments.length, (index) => appointment(seed.appointments[index]!, (lookup ??= seedLookup(seed)))],
   ];
+}
+
+/** How many resources `clinicResources` returns, without building any. */
+export function clinicResourceCount(seed: ClinicSeed): number {
+  return clinicSections(seed).reduce((total, [count]) => total + count, 0);
+}
+
+/** Where the Slots sit in `clinicResources`' order, as [from, to): they come after the directory. */
+export function clinicSlotRange(seed: ClinicSeed): [from: number, to: number] {
+  const from = 2 + DEPARTMENTS.length + 3 * DOCTORS.length;
+  return [from, from + seed.slots.length];
+}
+
+/**
+ * `clinicResources(seed).slice(from, to)`, building only those resources. Each part of a Demo HIS
+ * reset writes one share of the clinic: building all ~3,000 objects to keep a third of them was a
+ * large part of its CPU time on a cold isolate.
+ */
+export function clinicResourceSlice(seed: ClinicSeed, from: number, to: number): ClinicResource[] {
+  const resources: ClinicResource[] = [];
+  let first = 0;
+  for (const [count, build] of clinicSections(seed)) {
+    for (let index = Math.max(from - first, 0); index < Math.min(to - first, count); index++) resources.push(build(index));
+    first += count;
+  }
+  return resources;
 }
 
 /**

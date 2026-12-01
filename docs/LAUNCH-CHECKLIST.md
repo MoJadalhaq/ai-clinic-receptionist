@@ -82,9 +82,10 @@ Needs the `jadalhaq.com` zone in the same Cloudflare account (the hotel demo alr
 - [x] After a few bookings, the dashboard's **Integration log** shows the median booking time
       (`transaction: book`) for the day. That is the README's "median FHIR round trip per booking".
 - [x] CPU time of the reset: in the Cloudflare dashboard, `clinic-demo-his` → Observability, look at
-      the CPU time of the `/admin/reset` requests (3 per reset). The Free plan allows 10 ms per
-      request; if parts fail with a CPU-limit error, raise `RESET_PARTS` in
-      `worker/data/reset-demo.ts`.
+      the CPU time of the `/admin/reset` requests (8 per reset; `npx wrangler tail clinic-demo-his
+      --format json` shows `cpuTime` too). The Free plan allows 10 ms per request, with some
+      flexibility for infrequent overruns; part 0 (the seed, on a cold isolate) measured 36 ms. If
+      resets fail with "exceededCpu", see the Risks table in docs/PLAN.md.
 
 ## 5. GitHub
 

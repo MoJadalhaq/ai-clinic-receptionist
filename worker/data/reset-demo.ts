@@ -10,11 +10,11 @@ import { riyadhToday } from "../domain/dates.ts";
 import { DEMO_HIS_BASE_URL } from "../scheduling/from-env.ts";
 
 /**
- * How many requests the Demo HIS rebuild is split into. Measured in Node on a laptop (docs/PLAN.md,
- * Phase 4): one request ~11 ms warm, three ~4 to 6.5 ms each warm. Raise it if production shows
- * CPU-limit errors.
+ * How many requests the Demo HIS rebuild is split into: part 0 wipes and generates the seed, the
+ * other 7 each write a share of about equal weight (his/reset.ts). With 3 parts, production measured
+ * 20, 8 and 19 ms of CPU per part, over the Free plan's 10 ms (docs/PLAN.md, Phase 6).
  */
-export const RESET_PARTS = 3;
+export const RESET_PARTS = 8;
 /**
  * A cold isolate pays V8's warm-up on its first part (12 to 16 ms measured cold), which can go over
  * the Free plan's 10 ms. So a failed rebuild is run once more from part 0, on the now-warm isolate.

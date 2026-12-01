@@ -7,7 +7,6 @@ const RIYADH_UTC_OFFSET_HOURS = 3;
 /** How the offset is written in a FHIR instant: "2026-12-10T16:40:00+03:00". */
 export const RIYADH_OFFSET = "+03:00";
 const MS_PER_HOUR = 60 * 60 * 1000;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 /**
  * Today's date in Riyadh. `now` is passed in (never read from the clock here)
@@ -61,17 +60,44 @@ export function isIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function toUtcMs(date: string): number {
-  return Date.parse(`${date}T00:00:00Z`);
+// Calendar arithmetic on whole days, without Date objects. The Demo HIS rebuilds its clinic on a
+// 10 ms CPU budget, often on a cold isolate, and there the first Date formatting calls were
+// measurably slow. These are Howard Hinnant's days_from_civil / civil_from_days algorithms
+// (proleptic Gregorian calendar); a test checks them against Date over thousands of days.
+
+/** Days since 1970-01-01 of a 'YYYY-MM-DD' date. */
+export function epochDay(date: string): number {
+  const month = Number(date.slice(5, 7));
+  const day = Number(date.slice(8, 10));
+  const year = Number(date.slice(0, 4)) - (month <= 2 ? 1 : 0);
+  const era = Math.floor(year / 400);
+  const yearOfEra = year - era * 400;
+  const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra - 719468;
+}
+
+/** The 'YYYY-MM-DD' date of a day number counted from 1970-01-01. */
+export function dateOfEpochDay(days: number): string {
+  const shifted = days + 719468;
+  const era = Math.floor(shifted / 146097);
+  const dayOfEra = shifted - era * 146097;
+  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36524) - Math.floor(dayOfEra / 146096)) / 365);
+  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+  const monthIndex = Math.floor((5 * dayOfYear + 2) / 153);
+  const day = dayOfYear - Math.floor((153 * monthIndex + 2) / 5) + 1;
+  const month = monthIndex < 10 ? monthIndex + 3 : monthIndex - 9;
+  const year = yearOfEra + era * 400 + (month <= 2 ? 1 : 0);
+  return `${String(year).padStart(4, "0")}-${month < 10 ? "0" : ""}${month}-${day < 10 ? "0" : ""}${day}`;
 }
 
 export function addDays(date: string, days: number): string {
-  return new Date(toUtcMs(date) + days * MS_PER_DAY).toISOString().slice(0, 10);
+  return dateOfEpochDay(epochDay(date) + days);
 }
 
 /** Whole days from `from` to `to`. Negative when `to` is earlier. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtcMs(to) - toUtcMs(from)) / MS_PER_DAY);
+  return epochDay(to) - epochDay(from);
 }
 
 export const SUNDAY = 0;
@@ -87,7 +113,8 @@ export const WEEKDAY_NAMES_AR = ["الأحد", "الاثنين", "الثلاثا
 
 /** 0 = Sunday ... 6 = Saturday. */
 export function weekdayOf(date: string): number {
-  return new Date(toUtcMs(date)).getUTCDay();
+  // 1970-01-01 was a Thursday (4).
+  return (((epochDay(date) + 4) % 7) + 7) % 7;
 }
 
 /** The first date on or after `from` that falls on `weekday`. */

@@ -3,10 +3,52 @@ import { APPOINTMENT_REFERENCE_SYSTEM, DEPARTMENT_SYSTEM, SNOMED_SYSTEM, TRANSLA
 import type { Appointment, ClinicResource, HealthcareService, Practitioner, PractitionerRole, Slot } from "../fhir/types.ts";
 import { DEPARTMENTS, DOCTORS } from "./clinic.ts";
 import { buildClinicSeed } from "./generate.ts";
-import { availableTimes, clinicResources, healthcareService, practitioner, toTransactionBundles } from "./to-fhir.ts";
+import {
+  availableTimes,
+  clinicResourceCount,
+  clinicResources,
+  clinicResourceSlice,
+  clinicSlotRange,
+  healthcareService,
+  practitioner,
+  toTransactionBundles,
+} from "./to-fhir.ts";
 
 const seed = buildClinicSeed("2026-12-08");
 const resources = clinicResources(seed);
+
+describe("the clinic in shares (for the Demo HIS reset)", () => {
+  it("builds exactly the resources of clinicResources(…).slice(from, to)", () => {
+    expect(clinicResourceCount(seed)).toBe(resources.length);
+    for (const [from, to] of [[0, 1], [0, 40], [30, 900], [2000, 2600], [2600, resources.length], [5, 5]] as const) {
+      expect(clinicResourceSlice(seed, from, to)).toEqual(resources.slice(from, to));
+    }
+  });
+
+  it("knows where the Slots are", () => {
+    const [from, to] = clinicSlotRange(seed);
+    expect(resources[from - 1]!.resourceType).not.toBe("Slot");
+    expect(resources.slice(from, to).every((resource) => resource.resourceType === "Slot")).toBe(true);
+    expect(resources[to]!.resourceType).not.toBe("Slot");
+  });
+
+  // Pins the demo clinic byte for byte. The evals, the docs and the tests depend on its exact slots
+  // and appointments; a refactor for speed (as in Phase 6) must not change them. If the clinic is
+  // changed on purpose, update these with the new values.
+  it.each([
+    ["2026-12-01", "af846677c170ed18", "e6e14e0d8e8af0cb"],
+    ["2026-12-08", "461ef73f9ee2af5f", "93faff51447b11ef"],
+    ["2028-02-29", "cd638b53973ccb16", "e6620c1321d19e11"],
+  ])("is unchanged for %s", async (date, seedHash, fhirHash) => {
+    const sha256 = async (value: unknown) => {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
+      return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    };
+    const dated = buildClinicSeed(date);
+    expect(await sha256(dated)).toBe(seedHash);
+    expect(await sha256(clinicResources(dated))).toBe(fhirHash);
+  });
+});
 
 function ofType<T extends ClinicResource>(type: T["resourceType"]): T[] {
   return resources.filter((resource): resource is T => resource.resourceType === type);

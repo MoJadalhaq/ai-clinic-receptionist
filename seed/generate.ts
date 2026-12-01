@@ -169,7 +169,7 @@ const REASONS: Record<DepartmentCode, { en: string[]; ar: string[] }> = {
 const SALT = { busy: 1, patient: 2, reason: 3, created: 4, reference: 10 } as const;
 
 export function buildClinicSeed(today: string): ClinicSeed {
-  const slots = buildSlots(today);
+  const { slots, hashes } = buildSlots(today);
   const slotsById = new Map(slots.map((slot) => [slot.id, slot]));
   const doctorsById = new Map(DOCTORS.map((doctor) => [doctor.id, doctor]));
   const nearlyFullUntil = addDays(today, NEARLY_FULL.days);
@@ -195,9 +195,10 @@ export function buildClinicSeed(today: string): ClinicSeed {
 
   const fixedSlotIds = new Set(appointments.map((appointment) => appointment.slotId));
   let counter = 0;
-  for (const slot of slots) {
+  for (let index = 0; index < slots.length; index++) {
+    const slot = slots[index]!;
     if (fixedSlotIds.has(slot.id)) continue;
-    const slotHash = fnv1a(`${today}|${slot.id}`);
+    const slotHash = hashes[index]!;
     if (!isBookedInSeed(slot, slotHash, nearlyFullUntil)) continue;
     const doctor = doctorsById.get(slot.doctorId)!;
     const bookedBy = pickPatient(doctor, slotUnit(slotHash, SALT.patient));
@@ -218,9 +219,19 @@ export function buildClinicSeed(today: string): ClinicSeed {
   return { today, slots, patients: [...ADULTS, ...CHILDREN, SARA, OMAR, FATIMAH], appointments };
 }
 
-/** Every slot of every doctor for SEED_DAYS days, all free. Fridays are skipped: the clinic is closed. */
-function buildSlots(today: string): SeedSlot[] {
+/**
+ * Every slot of every doctor for SEED_DAYS days, all free, with each slot's hash (same index).
+ * Fridays are skipped: the clinic is closed.
+ *
+ * The hash is fnv1a(`${today}|${slot.id}`). All slots of one doctor on one day share that key up
+ * to the last 4 characters, and FNV-1a reads one character at a time, so the shared part is hashed
+ * once and each slot only adds its own 4: the same numbers, about a tenth of the work. (The Demo
+ * HIS runs this in every reset request, often on a cold isolate, inside a 10 ms CPU budget.)
+ */
+function buildSlots(today: string): { slots: SeedSlot[]; hashes: number[] } {
   const slots: SeedSlot[] = [];
+  const hashes: number[] = [];
+  const todayState = fnv1aFrom(FNV_OFFSET, `${today}|slot-`);
   for (let offset = 0; offset < SEED_DAYS; offset++) {
     const date = addDays(today, offset);
     const weekday = weekdayOf(date);
@@ -229,24 +240,28 @@ function buildSlots(today: string): SeedSlot[] {
 
     for (const doctor of DOCTORS) {
       const minutes = findDepartment(doctor.department).appointmentMinutes;
+      const prefix = `${doctor.id}-${compactDate}-`;
+      const prefixState = fnv1aFrom(todayState, prefix);
       for (const shift of doctor.shifts[weekday] ?? []) {
         const shiftEnd = toMinutes(SHIFTS[shift].end);
         // A slot must end by the end of the shift, hence `+ minutes <=`.
         for (let start = toMinutes(SHIFTS[shift].start); start + minutes <= shiftEnd; start += minutes) {
           const clock = toClock(start);
+          const compactClock = compactClockOf(start);
           slots.push({
-            id: `slot-${doctor.id}-${compactDate}-${clock.replace(":", "")}`,
+            id: `slot-${prefix}${compactClock}`,
             doctorId: doctor.id,
             date,
             start: riyadhInstant(date, clock),
             end: riyadhInstant(date, toClock(start + minutes)),
             status: "free",
           });
+          hashes.push(fnv1aFrom(prefixState, compactClock) >>> 0);
         }
       }
     }
   }
-  return slots;
+  return { slots, hashes };
 }
 
 function isBookedInSeed(slot: SeedSlot, slotHash: number, nearlyFullUntil: string): boolean {
@@ -323,14 +338,21 @@ function slotUnit(slotHash: number, salt: number): number {
   return finalMix(slotHash ^ Math.imul(salt, 0x9e3779b1)) / 2 ** 32;
 }
 
+const FNV_OFFSET = 0x811c9dc5;
+
 /** 32-bit FNV-1a: a fast, repeatable hash of a string. */
 function fnv1a(text: string): number {
-  let hash = 0x811c9dc5;
+  return fnv1aFrom(FNV_OFFSET, text) >>> 0;
+}
+
+/** FNV-1a continued from an earlier state: fnv1aFrom(fnv1aFrom(s, a), b) is the same as fnv1aFrom(s, a + b). */
+function fnv1aFrom(state: number, text: string): number {
+  let hash = state;
   for (let index = 0; index < text.length; index++) {
     hash ^= text.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
-  return hash >>> 0;
+  return hash;
 }
 
 /** MurmurHash3's "fmix32": mixes the bits so every input bit affects every output bit. */
@@ -349,8 +371,16 @@ function toMinutes(clock: string): number {
   return hours * 60 + minutes;
 }
 
+/** 'HH:MM' for minutes since midnight. Looked up after the first time: ~4,400 calls per seed. */
+const CLOCKS: string[] = [];
 function toClock(totalMinutes: number): string {
-  return `${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`;
+  return (CLOCKS[totalMinutes] ??= `${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`);
+}
+
+/** 'HHMM', as in slot ids. */
+const COMPACT_CLOCKS: string[] = [];
+function compactClockOf(totalMinutes: number): string {
+  return (COMPACT_CLOCKS[totalMinutes] ??= toClock(totalMinutes).replace(":", ""));
 }
 
 function pad(value: number, width = 2): string {

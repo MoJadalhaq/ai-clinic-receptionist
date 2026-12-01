@@ -209,7 +209,7 @@ The demo runs on free tiers only, so its limits were measured, not guessed (deta
 
 | Limit | Measured | What it shaped |
 |---|---|---|
-| 10 ms CPU per request | Rebuilding the clinic (~3,000 resources): ~11 ms warm in one request in Node on a laptop. On Cloudflare, the 3 parts of the first production reset took 20, 8 and 19 ms of CPU. | The reset runs in 3 requests and starts over once if a part fails. All 3 parts succeeded, although two were over the documented 10 ms; if the platform starts stopping them, the next step is to convert only each part's share of the clinic. |
+| 10 ms CPU per request | The first production reset, in 3 parts, took 20, 8 and 19 ms of CPU. The dashboard's week view asked the Demo HIS for 200 appointments per page: 11 to 18 ms. | The reset now runs in 8 requests: part 0 wipes and generates the seed, the other 7 write shares of equal weight, reusing the seed on a warm isolate; seed generation is faster and builds only each share. Measured after: 4 to 10 ms for the 7 writing parts, but 36 ms for part 0 on a cold isolate (one sample). The week view reads 100 appointments or 500 slots per page: 1 to 4 ms each. Cloudflare allows an isolate to run over infrequently, which covers the nightly part 0; the requests that repeat every minute are now well inside. |
 | 100,000 D1 rows written a day | 8,124 rows per reset | At most 5 button resets a day; a test fails if 6 resets would pass half the budget. |
 | 5 million D1 rows read a day | ~480 rows per dashboard poll on a busy day | Polling pauses when nobody is looking. |
 | Gemini free tier | ~2 to 3 model calls per patient message | 30 messages per visitor and 150 in total per day; at most 5 model calls per message. |
