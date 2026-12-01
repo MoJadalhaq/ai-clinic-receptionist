@@ -1,7 +1,7 @@
-import { riyadhToday } from "../domain/dates.ts";
+import { riyadhDateAndTime, riyadhToday } from "../domain/dates.ts";
 import { ArgReader, invalidArguments } from "./args.ts";
 import { findOwnAppointment } from "./find-appointment.ts";
-import { justGaveDetailsFailure, messageContainsPhone, notConfirmedFailure } from "./shared-failures.ts";
+import { justGaveDetailsFailure, messageContainsPhone, notConfirmedFailure, readBackFailure, readBackProblem } from "./shared-failures.ts";
 import { fail } from "./tool-types.ts";
 import type { ToolContext, ToolResult } from "./tool-types.ts";
 import { alternatives, appointmentCard, groupByDoctor } from "./views.ts";
@@ -48,6 +48,10 @@ export async function rescheduleAppointment(rawArgs: unknown, ctx: ToolContext):
   }
   if (!confirmed) return notConfirmedFailure(READ_BACK);
   if (messageContainsPhone(ctx.latestPatientMessage, found.phone)) return justGaveDetailsFailure(READ_BACK);
+  // The read-back names the old appointment and the new time, so both may appear in it.
+  const allowed = [riyadhDateAndTime(newSlot.end).time, appointment.time, riyadhDateAndTime(appointment.end).time];
+  const readBack = readBackProblem(ctx, newSlot.time, allowed);
+  if (readBack) return readBackFailure(readBack, newSlot.time, READ_BACK);
 
   const result = newSlot.status === "free" ? await ctx.scheduling.rescheduleAppointment(appointment.id, newSlotId) : ({ status: "slot_taken" } as const);
   if (result.status === "slot_taken") {

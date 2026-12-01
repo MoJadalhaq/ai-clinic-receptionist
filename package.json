@@ -24,7 +24,8 @@
     "hapi:seed": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts",
     "hapi:reset": "node --env-file-if-exists=.dev.vars scripts/seed-hapi.ts --reset",
     "chat": "node --env-file-if-exists=.dev.vars scripts/chat-cli.ts",
-    "tool": "node --env-file-if-exists=.dev.vars scripts/try-tool.ts"
+    "tool": "node --env-file-if-exists=.dev.vars scripts/try-tool.ts",
+    "eval": "node --env-file-if-exists=.dev.vars evals/run.ts"
   },
   "dependencies": {
     "@google/genai": "^3.1.0",

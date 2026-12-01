@@ -16,6 +16,12 @@ export interface ToolContext {
   language: Language;
   /** The patient message being answered. The confirming tools use it to check details were read back first. */
   latestPatientMessage?: string;
+  /**
+   * The assistant's previous message ("" at the start of a chat): the read-back the patient's yes
+   * answers. The confirming tools check the time they act on is in it. Set by the tool loop;
+   * undefined when a tool runs outside a conversation.
+   */
+  previousReply?: string;
   /** Tests replace this to force a reference clash. */
   newReferenceCode?: () => string;
 }

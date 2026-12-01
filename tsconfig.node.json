@@ -1,6 +1,6 @@
 {
-  // Code that runs in Node on your machine: build config, the scripts in scripts/, and the tests
-  // that talk to HAPI FHIR in Docker (test/hapi).
+  // Code that runs in Node on your machine: build config, the scripts in scripts/, the evals, and
+  // the tests that talk to HAPI FHIR in Docker (test/hapi).
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "es2023",
@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "vitest.hapi.config.ts", "scripts", "test/hapi"]
+  "include": ["vite.config.ts", "vitest.config.ts", "vitest.hapi.config.ts", "scripts", "evals", "test/hapi"]
 }

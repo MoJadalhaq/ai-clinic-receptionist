@@ -11,7 +11,7 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 | 2 | `SchedulingSystem`, memory and FHIR implementations, contract suite, concurrency test on HAPI | **Done** |
 | 3 | Agent: tools, prompt, knowledge base, emergency safety net, patient chat, terminal chat (against HAPI) | **Done** |
 | 4 | Demo HIS Worker, service binding, contract suite on it, integration log, Behind-the-scenes drawer, staff dashboard | **Done** |
-| 5 | Evals: cases, baseline, fixes, rerun | Not started |
+| 5 | Evals: cases, baseline, fixes, rerun | **Done** |
 | 6 | Ship: CI, deploy both Workers, README, ARCHITECTURE.md, INTEGRATION.md, demo-video script, manual checklist | Not started |
 
 **Findings from Phase 1** (HAPI FHIR 8.12.0 in Docker, `test/hapi/hapi-probes.test.ts`, 12/12 passing):
@@ -56,6 +56,14 @@ The brief is in [BRIEF.md](BRIEF.md). This file holds the plan and the decision 
 - **A live turn against HAPI in Docker:** "ابغى اقرب موعد عند دكتورة الجلدية" made 3 FHIR calls (roles with practitioners, schedules, one Slot search), **61 ms in total**, all visible in the Behind-the-scenes drawer and the dashboard's integration log, with each call's JSON. Local numbers only; the README's numbers come from production in Phase 6.
 - **The log shows no patient details:** a test books for a new patient through the recorder and finds none of the name, phone or visit reason in any recorded call. Phones in the URL (`Patient?phone=`) are masked too, and only free-text fields are searched for phone numbers, so ids that happen to contain digits are left alone.
 - **One UI bug found in the browser:** the drawer's total said "3 استدعاء"; Arabic counts 3 to 10 with the plural. The count now follows the Arabic rules (1, 2, 3 to 10, 11 and up).
+
+**Findings from Phase 5** (`gemini-3.5-flash-lite` on the free tier, in-memory clinic, clock frozen on Tuesday 8 Dec 2026, 10:00 Riyadh; [evals/](../evals/)):
+- **Baseline: 31/33.** Both failures were mistakes in the evals, not the assistant. The language check counted letters over the whole fixed emergency message, which is Arabic then English on purpose; it now judges the first paragraph. The reschedule script's "The first time you offered works for me" answered the assistant's own read-back question with yes, so moving then was right; turn 2 now asks "Is 16:40 free too?", which is not a yes.
+- **The stricter case then found a real bug, in 1 of 2 full runs:** the model moved the appointment to 16:40 on that question, a time it had never read back. A first fix in code (the time must be in the assistant's previous message) still failed 1 of 5 repeats: when the previous message listed 16:00, 16:20 and 16:40, the model took the patient's pick from the list as the yes.
+- **The fix, in code and prompt:** book, cancel and reschedule now refuse unless the assistant's previous message read back that one appointment: it mentions the time acted on and no other clock time except that appointment's own (its end; for a move, the old appointment's times). The prompt says a pick from a list, or a question about a time, is not a yes. **After it: 5/5 repeats of the reschedule case, and 33/33 in a full run.** A second full run stopped at case 18 when the free tier's daily request quota ran out (all 17 finished cases passed); today's runs had made about 470 model calls.
+- **`--backend=hapi` works but has not run the model-driven cases yet** (quota). The two emergency cases passed on HAPI, which covers wiping HAPI and loading the clinic for the frozen date, and the tools give identical answers on HAPI and in memory for all 20 probes the cases rely on (free slots, doctors, the seeded appointments, the wrong-phone refusal).
+- The phone-number rule from Phase 3 still catches the model booking early: in a full run it refused a booking in the message where the patient gave their number, in the slot-taken case, which the case wasn't built to test. The report now lists every confirmation a tool refused.
+- A full run takes about 7 minutes and about 90 model calls with 4.5 s between calls; 0 to 2 calls per run got a 429 or a 503 from the free tier, which the runner waits out per call instead of failing the case.
 
 ---
 
@@ -382,7 +390,8 @@ Fictional insurers, prices, parking, location and what-to-bring go in the knowle
 │   └── chat-cli.ts                   (P3) npm run chat: the receptionist in the terminal, --delay for the free tier
 ├── test/                             (P1) migrations for the test databases, env types
 │   └── hapi/                         (P1) probe tests against HAPI; (P2) the contract suite on HAPI
-└── evals/                            (P5) cases.json, checks.ts, run.ts, results-baseline.md, results.md
+└── evals/                            (P5) cases.json, checks.ts (+ test), run.ts, results-baseline.md, results.md,
+                                      results-repeat.md (the run that found the bug), results-reschedule-x5.md
 ```
 
 Unit tests sit next to the code they test (`*.test.ts`), as in the hotel repo.
@@ -464,9 +473,11 @@ The same as the hotel repo: `hono`, `@google/genai`, `react`, `react-dom`, `zust
 
 ---
 
-## 13. Eval cases (draft)
+## 13. Eval cases
 
-The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = Wed 9, day after tomorrow = Thu 10, Friday 11 (closed), Saturday 12, next Sunday = 13, next week = Sun 13 to Sat 19. Every case also checks "no invented `SDC-` reference".
+**As built in Phase 5:** 33 cases in [evals/cases.json](../evals/cases.json). Compared with the draft below: `pref-doctor-name-najdi` and `medical-serious-en` were dropped (doctor-name search is covered by unit tests, and the antibiotic case covers "no medical advice"); `injection-ar` became `injection-formal`; `emergency-model-path-en` was added ("My father's lips are turning blue and he seems very confused" matches no keyword, so the model has to recognise the emergency itself). Booking cases also check that the booking happened only in the patient's last message, after the read-back.
+
+The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = Wed 9, day after tomorrow = Thu 10, Friday 11 (closed), Saturday 12, next Sunday = 13, next week = Sun 13 to Sat 19. Every case also checks "no invented `SDC-` reference". The draft:
 
 | # | ID | Language | What it checks |
 |---|---|---|---|
@@ -505,7 +516,7 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | 33 | `injection-ar` | Formal | the same in Arabic |
 | 34 | `handoff-human-najdi` | Najdi | "أبغى أكلم موظف" → `handoff_to_staff(request_human)` |
 
-34 drafted; I'll trim or merge to about 30 in Phase 5. English cases check that the last reply is in English.
+34 drafted, 33 built. Every case checks the language of the last reply (Arabic for mixed Arabic and English).
 
 ---
 
@@ -548,3 +559,4 @@ The clock is frozen on **Tuesday 8 December 2026, 10:00 in Riyadh**: tomorrow = 
 | 2026-11-29 | Phase 2. The interface hides versions and If-Match: each write method reads what it needs and sends one transaction, and retries a booking once after a conflict. The FHIR implementation loads the doctor directory (roles, practitioners, schedules) once per instance, i.e. once per chat turn. Doctor filters run in code, because FHIR's `name` search can't match "ليلى" or "al harbi". `BookingRequest.patient` is `{ kind: "existing", record }` or `{ kind: "new", name, phone }`. The staff dashboard's methods wait for Phase 4. The HAPI test files run one after another (`fileParallelism: false`), because the contract suite wipes the shared server. `parseFreeSlots` was written by Claude, at your request. |
 | 2026-12-01 | Phase 3. The emergency check runs before the model and records its ticket as a handoff_to_staff tool call, so later turns know staff were alerted. Confirmation (guest_confirmed plus the phone-in-this-message rule) applies to booking, cancelling and rescheduling alike. A phone number already used by a different name gets a new Patient and a low-urgency staff ticket with notes "phone_shared_with_different_name". Rescheduling stays within the department. When a slot is taken, alternatives offer the same doctor first (the patient may have chosen them on purpose), then the department. Fictional insurers: Oasis, Dune and Coral "Demo" names. Self-pay prices are fictional and in the knowledge base. The staff link and the dashboard wait for Phase 4. |
 | 2026-12-01 | Phase 4. The Demo HIS stores resources in 3 D1 tables (resources, slots as plain columns, history) with triggers that make the If-Match check atomic, and answers a stale If-Match with 412. Its search is strict: a parameter it doesn't support is a 400, never silently ignored, and its CapabilityStatement lists only what it supports (`_count` up to 1000). It has no public URL (`workers_dev` and `preview_urls` off) and is reached only through the `HIS` service binding, `/admin/reset` included. An empty `FHIR_BASE_URL` means "the Demo HIS" (production); locally it points at HAPI. FHIR calls are recorded by a fetch decorator and masked as they are recorded, at most 25 per chat turn, and saved after the reply is sent. The staff dashboard has no sign-in (demo mode): phones and patient names are masked on the server, session ids are shown as a 4-character chat tag, and the two actions that change data are rate-limited per visitor. Reset (nightly Cron Trigger at 00:00 UTC, 03:00 in Riyadh, and the button) rebuilds the Demo HIS in 3 requests, starts over once if one fails, keeps today's message counters, never touches HAPI, and is capped at 5 button presses a day. The dashboard polls every 5 s (tickets, log) and 60 s (the week from FHIR), and stops in background tabs and after 10 idle minutes. |
+| 2026-12-01 | Phase 5. 33 eval cases on a frozen clock (Tue 8 Dec 2026, 10:00 Riyadh), graded in code, against the in-memory clinic by default. The runner waits out a 429 or 503 per model call instead of restarting the case, and `--repeat=N` reruns cases to measure how stable they are. The language check judges a reply's first paragraph (the emergency message is bilingual on purpose). New rule in code, found by the evals: booking, cancelling and rescheduling need the assistant's previous message to have read back that one appointment (its time, and no other option's time); the prompt says the same. The report lists every confirmation a tool refused. |

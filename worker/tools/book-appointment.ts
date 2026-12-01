@@ -1,10 +1,17 @@
-import { riyadhToday } from "../domain/dates.ts";
+import { riyadhDateAndTime, riyadhToday } from "../domain/dates.ts";
 import { sameName } from "../domain/names.ts";
 import { maskPhone, normalizePhone } from "../domain/phone.ts";
 import { generateReferenceCode } from "../domain/reference-code.ts";
 import type { Doctor, PatientRecord } from "../scheduling/scheduling-system.ts";
 import { ArgReader, invalidArguments } from "./args.ts";
-import { invalidPhoneFailure, justGaveDetailsFailure, messageContainsPhone, notConfirmedFailure } from "./shared-failures.ts";
+import {
+  invalidPhoneFailure,
+  justGaveDetailsFailure,
+  messageContainsPhone,
+  notConfirmedFailure,
+  readBackFailure,
+  readBackProblem,
+} from "./shared-failures.ts";
 import { fail } from "./tool-types.ts";
 import type { ToolContext, ToolResult } from "./tool-types.ts";
 import { alternatives, appointmentCard, groupByDoctor } from "./views.ts";
@@ -46,6 +53,8 @@ export async function bookAppointment(rawArgs: unknown, ctx: ToolContext): Promi
   if (Date.parse(slot.start) <= ctx.now.getTime()) {
     return fail("slot_in_past", "That slot has already started. Call find_free_slots again for a later time.");
   }
+  const readBack = readBackProblem(ctx, slot.time, [endTime(slot.end)]);
+  if (readBack) return readBackFailure(readBack, slot.time, READ_BACK);
   if (slot.status !== "free") return slotTaken(ctx, doctor, slot.slotId, slot.date, doctors);
 
   const patients = await ctx.scheduling.findPatientsByPhone(phone);
@@ -84,6 +93,11 @@ export async function bookAppointment(rawArgs: unknown, ctx: ToolContext): Promi
     appointment: appointmentCard(result.appointment, doctor),
     note: "Booked in the hospital system. Give the patient the reference, the doctor, and the date and time. Ask them to arrive 15 minutes early; get_clinic_info with topic \"what_to_bring\" has the rest.",
   };
+}
+
+/** 'HH:MM' in Riyadh of a FHIR instant: a read-back may give the end time too ("9:20 to 9:40"). */
+function endTime(instant: string): string {
+  return riyadhDateAndTime(instant).time;
 }
 
 /** The slot went to someone else. Never claim success: offer the nearest alternatives instead. */

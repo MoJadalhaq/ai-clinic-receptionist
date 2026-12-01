@@ -1,6 +1,7 @@
 import { ArgReader, invalidArguments } from "./args.ts";
 import { findOwnAppointment } from "./find-appointment.ts";
-import { justGaveDetailsFailure, messageContainsPhone, notConfirmedFailure } from "./shared-failures.ts";
+import { riyadhDateAndTime } from "../domain/dates.ts";
+import { justGaveDetailsFailure, messageContainsPhone, notConfirmedFailure, readBackFailure, readBackProblem } from "./shared-failures.ts";
 import { fail } from "./tool-types.ts";
 import type { ToolContext, ToolResult } from "./tool-types.ts";
 import { appointmentCard } from "./views.ts";
@@ -29,6 +30,8 @@ export async function cancelAppointment(rawArgs: unknown, ctx: ToolContext): Pro
   }
   if (!confirmed) return notConfirmedFailure(READ_BACK);
   if (messageContainsPhone(ctx.latestPatientMessage, found.phone)) return justGaveDetailsFailure(READ_BACK);
+  const readBack = readBackProblem(ctx, found.appointment.time, [riyadhDateAndTime(found.appointment.end).time]);
+  if (readBack) return readBackFailure(readBack, found.appointment.time, READ_BACK);
 
   const result = await ctx.scheduling.cancelAppointment(found.appointment.id);
   if (result.status === "conflict") {

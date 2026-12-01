@@ -5,7 +5,7 @@ import { normalizeDigits } from "../../shared/text.ts";
 import { lastBookableDay } from "../domain/clinic-hours.ts";
 import type { DateRangeProblem } from "../domain/clinic-hours.ts";
 import { fail } from "./tool-types.ts";
-import type { ToolFailure } from "./tool-types.ts";
+import type { ToolContext, ToolFailure } from "./tool-types.ts";
 
 export function invalidPhoneFailure(): ToolFailure {
   return fail(
@@ -45,6 +45,53 @@ export function justGaveDetailsFailure(whatToReadBack: string): ToolFailure {
     "not_confirmed",
     `The patient has only just given these details. Read back ${whatToReadBack}, and wait for a clear yes in their next message before calling this tool again.`,
   );
+}
+
+/** The ways a clock time 'HH:MM' is written: "16:40" and "4:40", "09:00" and "9:00". */
+function clockForms(time: string): Set<string> {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const mm = String(minutes).padStart(2, "0");
+  return new Set([`${hours}:${mm}`, `${String(hours).padStart(2, "0")}:${mm}`, `${hours % 12 || 12}:${mm}`]);
+}
+
+/** Every clock time written in `text` ("4:40", "16:40", "٤:٤٠"), as 'H:MM' without a leading zero. */
+function clockTimesIn(text: string): string[] {
+  return [...normalizeDigits(text).matchAll(/(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])/g)].map((match) => `${Number(match[1])}:${match[2]}`);
+}
+
+/**
+ * True when `text` mentions the clock time `time` ('HH:MM') as people write it: "16:40" or "4:40"
+ * (with PM or مساءً around it), "09:00" or "9:00", in any digits. "19:00" doesn't count as "9:00".
+ */
+export function mentionsTime(text: string, time: string): boolean {
+  const forms = clockForms(time);
+  return clockTimesIn(text).some((found) => forms.has(found));
+}
+
+/**
+ * Booking, cancelling and rescheduling act on the patient's yes to a read-back: the assistant's
+ * previous message, naming that one appointment. So that message must mention the time the tool acts
+ * on, and no other time except that appointment's own (its end, and for a move the old appointment's).
+ *
+ * Found by the evals. Asked "Is 16:40 free too?", the model moved an appointment to 16:40, a time it
+ * had never read back; and when its previous message listed 16:00, 16:20 and 16:40, it took the
+ * patient's pick from the list as the yes. Not checked outside a conversation (unit tests,
+ * `npm run tool`), where there is no previous message.
+ */
+export function readBackProblem(ctx: ToolContext, time: string, alsoAllowed: string[] = []): "missing" | "several_times" | null {
+  if (ctx.previousReply === undefined) return null;
+  const found = clockTimesIn(ctx.previousReply);
+  if (!found.some((written) => clockForms(time).has(written))) return "missing";
+  const allowed = [time, ...alsoAllowed].map(clockForms);
+  return found.every((written) => allowed.some((forms) => forms.has(written))) ? null : "several_times";
+}
+
+export function readBackFailure(problem: "missing" | "several_times", time: string, whatToReadBack: string): ToolFailure {
+  const why =
+    problem === "missing"
+      ? `Your previous message did not read back ${time}, so the patient hasn't confirmed it yet.`
+      : "Your previous message offered several times, so the patient's answer chose one but didn't confirm it.";
+  return fail("not_confirmed", `${why} Read back ${whatToReadBack} for just that one appointment, and wait for a clear yes in their next message before calling this tool again.`);
 }
 
 export function notConfirmedFailure(whatToReadBack: string): ToolFailure {

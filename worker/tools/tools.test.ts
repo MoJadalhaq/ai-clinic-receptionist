@@ -9,6 +9,7 @@ import { MemorySchedulingSystem } from "../scheduling/memory-scheduling-system.t
 import type { SchedulingSystem } from "../scheduling/scheduling-system.ts";
 import { runTool } from "./index.ts";
 import type { ToolContext } from "./index.ts";
+import { mentionsTime } from "./shared-failures.ts";
 
 const NOW = new Date("2026-12-08T07:00:00Z"); // 10:00 in Riyadh
 const TODAY = "2026-12-08";
@@ -328,6 +329,64 @@ describe("reschedule_appointment", () => {
     await call("cancel_appointment", { reference: "SDC-K7PX", phone: "0500000123", guest_confirmed: true });
     const result = await call("reschedule_appointment", { ...sara, new_slot_id: freeSlot("dr-derm-1", "2026-12-15").id });
     expect(result).toMatchObject({ ok: false, error: "not_booked" });
+  });
+});
+
+describe("a yes only confirms what was read back", () => {
+  const sara = { reference: "SDC-K7PX", phone: "0500000123", guest_confirmed: true };
+  const slot1640 = "slot-dr-derm-2-20261213-1640";
+  const booking = (slotId: string) => ({ slot_id: slotId, patient_name: "Noura Al-Saud", phone: "0500000321", visit_reason: "Rash", guest_confirmed: true });
+
+  it("recognises a time however it is written", () => {
+    expect(mentionsTime("Sunday at 16:40?", "16:40")).toBe(true);
+    expect(mentionsTime("Sunday at 4:40 PM?", "16:40")).toBe(true);
+    expect(mentionsTime("الأحد الساعة ٤:٤٠ العصر؟", "16:40")).toBe(true);
+    expect(mentionsTime("Saturday at 9:00", "09:00")).toBe(true);
+    expect(mentionsTime("Saturday at 19:00", "09:00")).toBe(false);
+    expect(mentionsTime("Sunday at 16:00?", "16:40")).toBe(false);
+  });
+
+  it("won't move an appointment to a time that was never read back (found by the evals)", async () => {
+    // The eval transcript: the assistant asked about 16:00, the patient asked about 16:40.
+    const asked = {
+      ...ctx,
+      previousReply: "I found your appointment with Dr. Omar Haddad on Thursday, December 10 at 17:00. Would you like to move it to Sunday, December 13 at 16:00?",
+      latestPatientMessage: "Is 16:40 free too? That would suit me better.",
+    };
+    expect(await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, asked)).toMatchObject({ ok: false, error: "not_confirmed" });
+    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.time).toBe("17:00");
+
+    const readBack = { ...ctx, previousReply: "16:40 is free. Shall I move it from Thursday 17:00 to Sunday, December 13 at 4:40 PM?", latestPatientMessage: "Yes, please move it" };
+    expect(await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, readBack)).toMatchObject({ ok: true });
+  });
+
+  it("won't take a pick from a list of options as the yes (found by the evals)", async () => {
+    const listed = {
+      ...ctx,
+      previousReply:
+        "I found your appointment with Dr. Omar Haddad on Thursday, December 10 at 17:00. For Sunday, December 13 I have: 1. 16:00 2. 16:20 3. 16:40. Would you like to move it to one of these times?",
+      latestPatientMessage: "Is 16:40 free too? That would suit me better.",
+    };
+    const result = await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, listed);
+    expect(result).toMatchObject({ ok: false, error: "not_confirmed" });
+    expect(result.message).toContain("offered several times");
+    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.time).toBe("17:00");
+  });
+
+  it("accepts the appointment's own end time in a read-back", async () => {
+    const readBack = { ...ctx, previousReply: "Moving it from Thursday 17:00–17:20 to Sunday 13 December, 16:40 to 17:00. Correct?" };
+    expect(await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, readBack)).toMatchObject({ ok: true });
+  });
+
+  it("applies to booking and cancelling too", async () => {
+    const slot = freeSlot("dr-derm-2", "2026-12-10");
+    const time = slot.start.slice(11, 16);
+    const noReadBack = { ...ctx, previousReply: "" };
+    expect(await call("book_appointment", booking(slot.id), noReadBack)).toMatchObject({ error: "not_confirmed" });
+    expect((await call("book_appointment", booking(slot.id), { ...ctx, previousReply: `Booking ${time} with Dr. Omar Haddad, correct?` })).ok).toBe(true);
+
+    expect(await call("cancel_appointment", { ...sara }, noReadBack)).toMatchObject({ error: "not_confirmed" });
+    expect((await call("cancel_appointment", { ...sara }, { ...ctx, previousReply: "Cancel Thursday at 5:00 PM with Dr. Omar Haddad?" })).ok).toBe(true);
   });
 });
 

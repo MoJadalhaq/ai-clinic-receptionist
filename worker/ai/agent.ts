@@ -49,7 +49,10 @@ export interface AgentInput {
 }
 
 export async function runAgent({ model, history, message, ctx }: AgentInput): Promise<AgentReply> {
-  const toolCtx: ToolContext = { ...ctx, latestPatientMessage: message };
+  // The confirming tools check the patient's yes against what was read back in the previous reply.
+  const previous = history.at(-1);
+  const previousReply = previous?.role === "assistant" ? previous.text : "";
+  const toolCtx: ToolContext = { ...ctx, latestPatientMessage: message, previousReply };
 
   const emergency = detectEmergency(message);
   if (emergency) return emergencyTurn(emergency, message, toolCtx);

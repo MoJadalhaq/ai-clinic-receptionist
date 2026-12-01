@@ -4,6 +4,7 @@
 import type { Content, FunctionCall } from "@google/genai";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildClinicSeed } from "../../seed/generate.ts";
+import type { ChatTurn } from "../../shared/api-types.ts";
 import { MemoryTicketStore } from "../data/tickets.ts";
 import { MemorySchedulingSystem } from "../scheduling/memory-scheduling-system.ts";
 import type { ToolContext } from "../tools/index.ts";
@@ -78,10 +79,31 @@ describe("runAgent", () => {
       says("Done! Your reference is on the card."),
     ]);
 
-    const result = await runAgent({ model, history: [], message: "Yes, book it", ctx });
+    // The patient's yes answers the read-back in the assistant's previous message.
+    const history: ChatTurn[] = [
+      { role: "user", text: "Ear pain. I'm Sara Ahmed, 0551234567" },
+      { role: "assistant", text: `Dr. Yousef Bakr, ${slot.date} at ${slot.start.slice(11, 16)}, Sara Ahmed, 0551234567, ear pain. Shall I book it?` },
+    ];
+    const result = await runAgent({ model, history, message: "Yes, book it", ctx });
 
     expect(result.events).toHaveLength(1);
     expect(result.events[0]).toMatchObject({ type: "appointment_booked", appointment: { doctor_id: "dr-ent-1", patient_name: "Sara Ahmed" } });
+  });
+
+  it("passes the previous reply to the tools, so a yes can't confirm a time never read back", async () => {
+    const slot = seed.slots.find((candidate) => candidate.doctorId === "dr-ent-1" && candidate.status === "free" && candidate.date > "2026-12-08")!;
+    const model = scriptedModel([
+      calls({
+        name: "book_appointment",
+        args: { slot_id: slot.id, patient_name: "Sara Ahmed", phone: "0551234567", visit_reason: "Ear pain", guest_confirmed: true },
+      }),
+      says("Let me read that back first."),
+    ]);
+
+    const result = await runAgent({ model, history: [], message: "Yes, book it", ctx });
+
+    expect(result.toolCalls[0]?.result).toMatchObject({ ok: false, error: "not_confirmed" });
+    expect(result.events).toEqual([]);
   });
 
   it("turns a handoff into a ticket event", async () => {
