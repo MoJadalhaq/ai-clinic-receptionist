@@ -262,6 +262,9 @@ export class FhirSchedulingSystem implements SchedulingSystem {
 
   async listSlots(from: string, to: string): Promise<SlotDetails[]> {
     const directory = await this.directory();
+    // No schedules (an empty hospital system, before the first reset): nothing to search, and an
+    // empty `schedule=` is rightly refused by a strict server. Found in production.
+    if (directory.entries.length === 0) return [];
     const { matches } = await this.client.searchAll<Slot>(
       "Slot",
       {

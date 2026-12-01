@@ -27,9 +27,8 @@
 			// Patients, slots and appointments are NOT here: they live in the hospital system (docs/PLAN.md, decision 1).
 			"binding": "DB",
 			"database_name": "clinic-receptionist-db",
-			// Placeholder: local development ignores it. Replaced with the real id when the
-			// database is created on Cloudflare in Phase 6.
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			// Created on Cloudflare in Phase 6 (region WEUR). Not a secret. Local development ignores it.
+			"database_id": "f3c0cf57-cb77-4cde-a6d5-388d8889714d",
 			"migrations_dir": "migrations"
 		}
 	],

@@ -16,8 +16,8 @@
 		{
 			"binding": "HIS_DB",
 			"database_name": "clinic-demo-his-db",
-			// Placeholder: local development ignores it. Replaced with the real id in Phase 6.
-			"database_id": "00000000-0000-0000-0000-000000000001",
+			// Created on Cloudflare in Phase 6 (region WEUR). Not a secret. Local development ignores it.
+			"database_id": "563516f7-5d6d-453d-9134-e7eb1f54ded2",
 			"migrations_dir": "migrations"
 		}
 	],
