@@ -1,0 +1,46 @@
+# Runs on every push to main and on pull requests: type check, build, and every test suite,
+# including the contract suite and the probes against a real HAPI FHIR server.
+# No secrets are needed: the Workers tests use local D1 databases inside workerd and a scripted
+# fake model. (The evals call the real Gemini API, so they are run by hand with `npm run eval`.)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # HAPI FHIR as a service container: it starts with the job and listens on localhost:8080.
+      # Same image and settings as docker-compose.yml (keep the two in step); see that file for
+      # why each setting is there.
+      hapi:
+        image: hapiproject/hapi:v8.12.0-2
+        ports:
+          - 8080:8080
+        env:
+          hapi.fhir.fhir_version: R4
+          hapi.fhir.client_id_strategy: ALPHANUMERIC
+          hapi.fhir.reuse_cached_search_results_millis: 0
+          hapi.fhir.expunge_enabled: "true"
+          hapi.fhir.allow_multiple_delete: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Generates the Cloudflare binding types, type checks every part, and builds the site and both Workers.
+      - run: npm run build
+      # Unit tests, the contract suite on memory and on the Demo HIS, all in the Workers runtime.
+      - run: npm test
+      # HAPI is a Java server and takes a minute or so: wait until GET /fhir/metadata answers 200.
+      - run: npm run hapi:wait -- --timeout=300
+      # The contract suite and the probes against HAPI (they load the demo clinic themselves).
+      - run: npm run test:hapi
