@@ -151,6 +151,41 @@ Neither choice was made for data residency. A production deployment has to decid
 in mind, where the chat text, the model, the logs and any backups may be processed and stored, and
 pick the hosting and the model accordingly.
 
+**Where the demo's data is.** Both of its databases are Cloudflare D1 databases in Cloudflare's
+Western Europe region (`WEUR`, as `wrangler d1 info` reports): the receptionist's own (handoff
+tickets, the chat log, usage counters and the integration log) and the Demo HIS (the fictional
+clinic's FHIR resources). D1 was given no location, so it picked a region near where the databases
+were created. It has no region in the Middle East: Cloudflare's
+[data location page](https://developers.cloudflare.com/d1/configuration/data-location/) lists six
+(two in North America, two in Europe, Asia-Pacific and Oceania) and says D1 does not run in the
+Middle East. D1 cannot keep data in the Kingdom.
+
+**If the data has to stay in the Kingdom:**
+
+- **Less has to move than it seems.** Patients, slots and appointments are not in the receptionist's
+  database: they stay in the hospital's own system, which the receptionist reaches over FHIR. What
+  it stores itself is the list above, and it can stay small: the demo's nightly reset deletes the
+  tickets, the chat log and the integration log, and the integration log masks names, phone numbers
+  and visit reasons.
+- **The Workers can stay on Cloudflare, with the database in a Saudi region.** Google Cloud's
+  Dammam region (`me-central2`) is listed for
+  [Cloud SQL for PostgreSQL](https://docs.cloud.google.com/sql/docs/postgres/locations) and for
+  [Cloud Firestore](https://firebase.google.com/docs/firestore/locations). A Worker reaches Postgres
+  through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) (Cloudflare has a
+  [Cloud SQL guide](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/google-cloud-sql/)),
+  and Firestore through its [REST API](https://docs.cloud.google.com/firestore/docs/use-rest-api).
+  Cloud SQL fits this code better: its data is SQL tables, and Firestore stores documents.
+- **Access to Dammam is restricted.** Google's
+  [Dammam region access](https://docs.cloud.google.com/docs/dammam-region-access) page says
+  customers based in Saudi Arabia buy it through Google's exclusive reseller in the Kingdom, and
+  other customers need invoiced billing rather than a card.
+- **Firebase has no single location.** Each product is placed on its own; Realtime Database, for
+  one, runs only in Iowa, Belgium and Singapore
+  ([its locations](https://firebase.google.com/docs/database/locations)).
+- **Storing the data in the Kingdom is not the whole answer.** Requests still pass through
+  Cloudflare's network, and the chat text still goes to the model's provider. Both belong to the
+  decision above.
+
 ### Audit logs
 
 The integration log is a start: every FHIR call, with method, path, status, timing and masked
