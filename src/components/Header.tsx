@@ -2,48 +2,80 @@ import type { ReactNode } from "react";
 import { useChatStore } from "../store/chat-store.ts";
 import { useStrings, useUiStore } from "../store/ui-store.ts";
 
-const ICON_BUTTON =
-  "press flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600";
+export type Page = "chat" | "staff";
 
-/** Shared by every page. `label` names the page next to the demo badge, `wide` is for wider pages (the staff dashboard, Phase 4), `children` are page-specific buttons. */
-export function Header({ label, wide, children }: { label?: string; wide?: boolean; children?: ReactNode }) {
+// 32 px on phones, where five controls share the row with the clinic name and the demo label; 36 px from sm up.
+const ICON_BUTTON =
+  "press flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-brand-600";
+
+const PAGES: { page: Page; href: string }[] = [
+  { page: "chat", href: "/" },
+  { page: "staff", href: "/staff" },
+];
+
+/**
+ * Shared by both pages: the clinic's name (it's the clinic's front desk, not a chatbot product),
+ * the demo label, links between the two pages, then page-specific buttons, theme and language.
+ */
+export function Header({ page, children }: { page: Page; children?: ReactNode }) {
   const t = useStrings();
   const language = useUiStore((state) => state.language);
   const toggleLanguage = useUiStore((state) => state.toggleLanguage);
+  const other = PAGES.find((entry) => entry.page !== page)!;
 
   return (
-    <header className="sticky top-0 z-10 border-b border-slate-200 bg-surface/95 backdrop-blur">
-      <div className={`mx-auto flex items-center gap-2 px-4 py-2.5 sm:gap-3 ${wide ? "max-w-5xl" : "max-w-2xl"}`}>
-        <img src="/favicon.svg" alt="" className="size-10 shrink-0 rounded-xl" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base leading-tight font-semibold text-slate-900">
-            {t.productName}
-            {/* On a phone there's no room for both names: the demo badge below already says what this is. */}
-            <span className="hidden font-normal text-slate-500 sm:inline"> · {t.clinicName}</span>
+    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-surface">
+      <div className="flex h-14 items-center gap-3 px-4 lg:gap-6 lg:px-6">
+        <div className="min-w-0">
+          <h1 className="flex items-baseline gap-1.5 leading-tight">
+            <span className="truncate font-semibold tracking-tight text-neutral-900">{t.clinicShort}</span>
+            <span className="hidden text-sm text-neutral-500 sm:inline">{t.city}</span>
           </h1>
-          <div className="mt-0.5 flex flex-wrap gap-1.5">
-            <span className="max-w-full truncate rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
-              {t.demoBadge}
-            </span>
-            {label && (
-              <span className="max-w-full truncate rounded-full bg-teal-100 dark:bg-teal-900/60 px-2 py-0.5 text-xs font-medium text-teal-900 dark:text-teal-100">
-                {label}
-              </span>
-            )}
-          </div>
+          {/* The brief asks for a clear demo label; a square tag reads as a label, not a decoration. */}
+          <p className="mt-0.5 w-fit whitespace-nowrap rounded-sm border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-1.5 text-[11px] leading-4 font-medium text-amber-900 dark:text-amber-200">
+            {t.demoBadge}
+          </p>
         </div>
-        {children}
-        <ThemeButton />
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          lang={language === "ar" ? "en" : "ar"}
-          aria-label={t.switchLanguageLabel}
-          title={t.switchLanguageLabel}
-          className="press shrink-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
-        >
-          {t.switchLanguage}
-        </button>
+
+        {/* Text links on wide screens, where there is room; one icon link to the other page on phones. */}
+        <nav aria-label={t.nav.label} className="hidden h-full items-stretch gap-5 md:flex">
+          {PAGES.map((entry) => (
+            <a
+              key={entry.page}
+              href={entry.href}
+              aria-current={entry.page === page ? "page" : undefined}
+              className={`flex items-center border-b-2 pt-0.5 text-sm font-medium transition-colors ${
+                entry.page === page ? "border-brand-700 text-neutral-900 dark:border-brand-400" : "border-transparent text-neutral-500 hover:text-neutral-900"
+              }`}
+            >
+              {t.nav[entry.page]}
+            </a>
+          ))}
+        </nav>
+
+        <div className="ms-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {children}
+          <a href={other.href} aria-label={t.nav[other.page]} title={t.nav[other.page]} className={`${ICON_BUTTON} md:hidden`}>
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              {other.page === "chat" ? (
+                <path d="M4 5h16v11H8l-4 4z" strokeLinejoin="round" />
+              ) : (
+                <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" strokeLinejoin="round" />
+              )}
+            </svg>
+          </a>
+          <ThemeButton />
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            lang={language === "ar" ? "en" : "ar"}
+            aria-label={t.switchLanguageLabel}
+            title={t.switchLanguageLabel}
+            className="press ms-1 h-8 shrink-0 rounded-md border border-neutral-300 px-2 text-sm sm:h-9 sm:px-2.5 font-medium text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            {t.switchLanguage}
+          </button>
+        </div>
       </div>
     </header>
   );
@@ -58,7 +90,7 @@ function ThemeButton() {
 
   return (
     <button type="button" onClick={toggleTheme} aria-label={label} title={label} className={ICON_BUTTON}>
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         {theme === "dark" ? (
           <>
             <circle cx="12" cy="12" r="4" />
@@ -81,24 +113,9 @@ export function NewChatButton() {
 
   return (
     <button type="button" onClick={reset} aria-label={t.newChat} title={t.newChat} className={ICON_BUTTON}>
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M12 5v14M5 12h14" strokeLinecap="round" />
       </svg>
     </button>
-  );
-}
-
-/** Link between the patient chat and the staff dashboard, as an icon (on a 375 px phone, words crowd the header). */
-export function PageLink({ href, label, icon }: { href: string; label: string; icon: "chat" | "staff" }) {
-  return (
-    <a href={href} aria-label={label} title={label} className={ICON_BUTTON}>
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        {icon === "chat" ? (
-          <path d="M4 5h16v11H8l-4 4z" strokeLinejoin="round" />
-        ) : (
-          <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" strokeLinejoin="round" />
-        )}
-      </svg>
-    </a>
   );
 }

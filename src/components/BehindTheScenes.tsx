@@ -26,13 +26,14 @@ export function BehindTheScenesButton() {
       aria-expanded={open}
       aria-controls="behind-the-scenes"
       title={t.behind.open}
-      className="press flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+      className={`press flex h-8 min-w-8 shrink-0 items-center justify-center gap-2 rounded-md text-sm sm:h-9 sm:px-2.5 font-medium hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-brand-600 ${open ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:text-neutral-900"}`}
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M8 6 2 12l6 6M16 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="hidden sm:inline">{t.behind.open}</span>
-      <span className="rounded-full bg-teal-700 px-1.5 text-xs text-white tabular-nums">{count}</span>
+      {/* On phones the button is just the icon; the drawer itself shows the totals. */}
+      <span className="hidden min-w-5 rounded-sm bg-neutral-100 px-1 text-center font-mono text-xs text-neutral-700 tabular-nums sm:inline-block">{count}</span>
     </button>
   );
 }
@@ -61,22 +62,22 @@ export function BehindTheScenesDrawer() {
   return (
     <>
       {/* Dims the chat on phones, where the drawer covers it; a click closes the drawer. */}
-      <div className="fixed inset-0 z-20 bg-slate-900/40 sm:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
+      <div className="fixed inset-0 z-20 bg-black/40 sm:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
       <aside
         id="behind-the-scenes"
         aria-label={t.behind.title}
-        className="fixed inset-y-0 end-0 z-30 flex w-full flex-col border-s border-slate-200 bg-slate-50 shadow-xl transition-[translate,opacity] duration-250 ease-out sm:w-[30rem] starting:translate-x-4 starting:opacity-0 rtl:starting:-translate-x-4"
+        className="fixed inset-y-0 end-0 z-30 flex w-full flex-col border-s border-neutral-200 bg-neutral-50 shadow-2xl shadow-black/10 transition-[translate,opacity] duration-250 ease-out sm:w-[30rem] starting:translate-x-4 starting:opacity-0 rtl:starting:-translate-x-4"
       >
-        <div className="flex items-start gap-3 border-b border-slate-200 bg-surface px-4 py-3">
+        <div className="flex items-start gap-3 border-b border-neutral-200 bg-surface px-5 py-4">
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-slate-900">{t.behind.title}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{t.behind.intro}</p>
+            <h2 className="font-semibold tracking-tight text-neutral-900">{t.behind.title}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-600">{t.behind.intro}</p>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t.behind.close}
-            className="press flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+            className="press -me-2 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
@@ -84,16 +85,16 @@ export function BehindTheScenesDrawer() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-3">
+        <div className="flex-1 overflow-y-auto px-5 py-4">
           {groups.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">{t.behind.empty}</p>
+            <p className="mx-auto max-w-[36ch] py-10 text-center text-sm leading-relaxed text-neutral-500">{t.behind.empty}</p>
           ) : (
             <>
-              <p className="mb-3 text-xs text-slate-500 tabular-nums">{t.behind.totals(calls.length, totalMs)}</p>
+              <p className="mb-4 text-xs text-neutral-500 tabular-nums">{t.behind.totals(calls.length, totalMs)}</p>
               {groups.map((group) => (
-                <section key={group.id} className="mb-4">
-                  <h3 className="mb-2 text-xs font-medium text-slate-500">
-                    {t.behind.after} <bdi className="text-slate-700">“{group.replyTo.length > 60 ? `${group.replyTo.slice(0, 60)}…` : group.replyTo}”</bdi>
+                <section key={group.id} className="mb-5">
+                  <h3 className="mb-2 text-xs font-medium text-neutral-500">
+                    {t.behind.after} <bdi className="text-neutral-700">“{group.replyTo.length > 60 ? `${group.replyTo.slice(0, 60)}…` : group.replyTo}”</bdi>
                   </h3>
                   <ol className="flex flex-col gap-2">
                     {group.calls.map((call, index) => (

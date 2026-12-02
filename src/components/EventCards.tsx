@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { AppointmentCard as Appointment, ChatEvent, TicketCard as Ticket } from "../../shared/api-types.ts";
 import type { Urgency } from "../../shared/types.ts";
 import { formatDate } from "../lib/format.ts";
@@ -10,61 +11,83 @@ export function EventCard({ event }: { event: ChatEvent }) {
 
 type AppointmentEvent = Exclude<ChatEvent["type"], "ticket_created">;
 
+/**
+ * A card that arrives with a reply: grows in from 96% at the top edge (it hangs under the message),
+ * 250ms, never from nothing. Same frame for appointments and tickets, so they read as one family.
+ */
+function Card({ status, statusClass, aside, children, footer }: { status: string; statusClass: string; aside: ReactNode; children: ReactNode; footer: string }) {
+  return (
+    <section className="w-full max-w-md origin-top self-start overflow-hidden rounded-lg border border-neutral-200 bg-surface text-sm text-neutral-900 tabular-nums transition-[opacity,scale] duration-250 ease-out starting:scale-[0.96] starting:opacity-0">
+      <header className="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2.5">
+        <h2 className={`flex items-center gap-2 font-medium ${statusClass}`}>
+          <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+          {status}
+        </h2>
+        {aside}
+      </header>
+      {children}
+      <p className="border-t border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs leading-relaxed text-neutral-600">{footer}</p>
+    </section>
+  );
+}
+
+/** Label and value rows, labels in one column so the values line up. */
+function Rows({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 px-4 py-3">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-neutral-500">{label}</dt>
+          <dd className="min-w-0 break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The appointment as the hospital system now holds it: built from the tool's result, never from the model's words. */
 function AppointmentCard({ appointment, kind }: { appointment: Appointment; kind: AppointmentEvent }) {
   const t = useStrings();
   const language = useUiStore((state) => state.language);
   const cancelled = kind === "appointment_cancelled";
-  const title = { appointment_booked: t.appointment.booked, appointment_cancelled: t.appointment.cancelled, appointment_rescheduled: t.appointment.rescheduled }[kind];
-  const doctor = language === "ar" ? appointment.doctor_name_ar : appointment.doctor_name_en;
-  const department = language === "ar" ? appointment.department_ar : appointment.department_en;
+  const status = { appointment_booked: t.appointment.booked, appointment_cancelled: t.appointment.cancelled, appointment_rescheduled: t.appointment.rescheduled }[kind];
+  const rows: [string, ReactNode][] = [
+    [t.appointment.doctor, language === "ar" ? appointment.doctor_name_ar : appointment.doctor_name_en],
+    [t.appointment.department, language === "ar" ? appointment.department_ar : appointment.department_en],
+    [t.appointment.date, formatDate(appointment.date, language)],
+    [
+      t.appointment.time,
+      <bdi key="time" dir="ltr">
+        {appointment.time}–{appointment.end_time}
+      </bdi>,
+    ],
+    [t.appointment.patient, <bdi key="patient">{appointment.patient_name}</bdi>],
+  ];
+  if (appointment.reason) rows.push([t.appointment.reason, <bdi key="reason">{appointment.reason}</bdi>]);
 
   return (
-    <section
-      className={`w-full max-w-sm self-start rounded-2xl border p-4 text-slate-800 origin-top tabular-nums transition-[opacity,scale] duration-300 ease-out starting:scale-[0.96] starting:opacity-0 ${
-        cancelled
-          ? "border-slate-300 bg-slate-100"
-          : "border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/50"
-      }`}
+    <Card
+      status={status}
+      statusClass={cancelled ? "text-neutral-500" : "text-emerald-700 dark:text-emerald-400"}
+      aside={
+        <p className="flex items-baseline gap-2">
+          <span className="text-xs text-neutral-500">{t.appointment.reference}</span>
+          <span dir="ltr" className={`font-mono text-base font-semibold tracking-wide ${cancelled ? "text-neutral-500 line-through" : "text-neutral-900"}`}>
+            {appointment.reference}
+          </span>
+        </p>
+      }
+      footer={cancelled ? t.appointment.cancelledNote : t.appointment.arriveEarly}
     >
-      <h2 className={`text-sm font-semibold ${cancelled ? "text-slate-600" : "text-teal-800 dark:text-teal-200"}`}>
-        {cancelled ? "✕" : "✓"} {title}
-      </h2>
-      <p className="mt-2 text-xs text-slate-500">{t.appointment.reference}</p>
-      <p
-        dir="ltr"
-        className={`text-start font-mono text-2xl font-semibold tracking-wider ${cancelled ? "text-slate-500 line-through" : "text-slate-900"}`}
-      >
-        {appointment.reference}
-      </p>
-      <p className="mt-2 font-medium">{doctor}</p>
-      <p className="text-sm text-slate-600">{department}</p>
-      <p className="mt-1 text-sm">
-        {formatDate(appointment.date, language)} ·{" "}
-        <bdi dir="ltr">
-          {appointment.time}–{appointment.end_time}
-        </bdi>
-      </p>
-      <p className="mt-2 text-sm text-slate-600">
-        {t.appointment.patient}: <bdi>{appointment.patient_name}</bdi>
-        {appointment.reason && (
-          <>
-            <br />
-            {t.appointment.reason}: <bdi>{appointment.reason}</bdi>
-          </>
-        )}
-      </p>
-      <p className={`mt-3 border-t pt-2 text-xs text-slate-600 ${cancelled ? "border-slate-300" : "border-teal-200 dark:border-teal-800"}`}>
-        {cancelled ? t.appointment.cancelledNote : t.appointment.arriveEarly}
-      </p>
-    </section>
+      <Rows rows={rows} />
+    </Card>
   );
 }
 
 const URGENCY_STYLE: Record<Urgency, string> = {
-  high: "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200",
-  normal: "bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200",
-  low: "bg-slate-200 text-slate-700",
+  high: "text-red-700 dark:text-red-300",
+  normal: "text-amber-800 dark:text-amber-300",
+  low: "text-neutral-600",
 };
 
 function TicketCard({ ticket }: { ticket: Ticket }) {
@@ -73,19 +96,13 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
   const emergency = ticket.reason === "emergency";
 
   return (
-    <section
-      className={`w-full max-w-sm self-start rounded-2xl border p-4 text-slate-800 origin-top tabular-nums transition-[opacity,scale] duration-300 ease-out starting:scale-[0.96] starting:opacity-0 ${
-        emergency ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40" : "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40"
-      }`}
+    <Card
+      status={emergency ? t.ticket.emergencyTitle : t.ticket.title}
+      statusClass={emergency ? "text-red-700 dark:text-red-300" : "text-amber-800 dark:text-amber-300"}
+      aside={<span className="font-medium text-neutral-900">{t.ticket.number(ticket.id)}</span>}
+      footer={emergency ? t.ticket.emergencyNote : t.ticket.note}
     >
-      <h2 className={`text-sm font-semibold ${emergency ? "text-red-800 dark:text-red-200" : "text-amber-900 dark:text-amber-200"}`}>
-        ↗ {emergency ? t.ticket.emergencyTitle : t.ticket.title}
-      </h2>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{t.ticket.number(ticket.id)}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${URGENCY_STYLE[urgency]}`}>{t.ticket.urgency[urgency]}</span>
-      </div>
-      <p className="mt-2 text-xs text-slate-600">{emergency ? t.ticket.emergencyNote : t.ticket.note}</p>
-    </section>
+      <p className={`px-4 py-3 font-medium ${URGENCY_STYLE[urgency]}`}>{t.ticket.urgency[urgency]}</p>
+    </Card>
   );
 }

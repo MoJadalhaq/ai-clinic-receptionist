@@ -5,7 +5,7 @@ import type { StaffClientError } from "../api/staff-client.ts";
 import { fetchOverview, fetchSchedule, resetDemoData } from "../api/staff-client.ts";
 import { AboutButton } from "../components/AboutDialog.tsx";
 import { Credit } from "../components/Credit.tsx";
-import { Header, PageLink } from "../components/Header.tsx";
+import { Header } from "../components/Header.tsx";
 import { CallLog } from "../components/staff/CallLog.tsx";
 import { ScheduleView } from "../components/staff/ScheduleView.tsx";
 import { StatsRow } from "../components/staff/StatsRow.tsx";
@@ -54,58 +54,59 @@ export function StaffDashboard() {
   const openTickets = overview.data?.tickets.filter((ticket) => ticket.status === "open").length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-slate-50">
-      <Header label={t.staff.label} wide>
-        <PageLink href="/" label={t.staff.openChat} icon="chat" />
-      </Header>
+    <div className="min-h-dvh bg-neutral-50">
+      <Header page="staff" />
 
-      <main className="mx-auto max-w-5xl px-4 py-4 tabular-nums">
-        <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-950 dark:text-amber-100">
-          <p className="min-w-0 flex-1 basis-60">
+      <main className="mx-auto max-w-6xl px-4 py-6 tabular-nums lg:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <h2 className="text-xl font-semibold tracking-tight text-neutral-900">{t.staff.label}</h2>
+          <p className={`flex items-center gap-1.5 text-xs ${overview.offline ? "text-red-700 dark:text-red-300" : "text-neutral-500"}`} aria-live="polite">
+            <span aria-hidden="true" className={`size-2 rounded-full ${overview.offline ? "bg-red-500" : idle ? "bg-neutral-400" : "bg-emerald-500"}`} />
+            {overview.offline ? t.staff.offline : idle ? t.staff.paused : t.staff.live}
+          </p>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-2.5 text-sm text-amber-950 dark:text-amber-100">
+          <p className="min-w-0 flex-1 basis-72 leading-relaxed">
             {t.staff.demoNotice} <AboutButton />
           </p>
           <button
             type="button"
             onClick={() => void handleReset()}
             disabled={resetting}
-            className="press shrink-0 rounded-lg border border-amber-300 dark:border-amber-800 bg-surface px-3 py-1.5 font-medium hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-60"
+            className="press shrink-0 rounded-md border border-amber-300 dark:border-amber-800 bg-surface px-3 py-1.5 font-medium hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-60"
           >
             {resetting ? t.staff.resetting : t.staff.reset}
           </button>
         </div>
 
         {notice && (
-          <p role="status" className={`mt-3 text-sm ${notice.error ? "text-red-700 dark:text-red-300" : "text-teal-800 dark:text-teal-200"}`}>
+          <p role="status" className={`mt-3 text-sm ${notice.error ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-400"}`}>
             {notice.text}
           </p>
         )}
 
         {overview.data && (
-          <div className="mt-4">
+          <div className="mt-6">
             <StatsRow overview={overview.data} />
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1">
-            <TabButton active={tab === "tickets"} onClick={() => setTab("tickets")}>
-              {t.staff.tabs.tickets}
-              {openTickets > 0 && <span className="ms-1.5 rounded-full bg-red-600 px-1.5 text-xs text-white">{openTickets}</span>}
-            </TabButton>
-            <TabButton active={tab === "schedule"} onClick={() => setTab("schedule")}>
-              {t.staff.tabs.schedule}
-            </TabButton>
-            <TabButton active={tab === "log"} onClick={() => setTab("log")}>
-              {t.staff.tabs.log}
-            </TabButton>
-          </div>
-          <p className={`text-xs ${overview.offline ? "text-red-700 dark:text-red-300" : "text-slate-500"}`} aria-live="polite">
-            <span className={`me-1 inline-block size-2 rounded-full ${overview.offline ? "bg-red-500" : idle ? "bg-slate-400" : "bg-emerald-500"}`} />
-            {overview.offline ? t.staff.offline : idle ? t.staff.paused : t.staff.live}
-          </p>
+        {/* No overflow-x-auto here: it would also clip vertically and hide the active tab's underline. Three tabs fit on any phone. */}
+        <div role="tablist" className="mt-8 flex gap-6 border-b border-neutral-200">
+          <TabButton active={tab === "tickets"} onClick={() => setTab("tickets")}>
+            {t.staff.tabs.tickets}
+            {openTickets > 0 && <span className="ms-2 rounded-sm bg-red-600 px-1.5 text-xs font-medium text-white tabular-nums">{openTickets}</span>}
+          </TabButton>
+          <TabButton active={tab === "schedule"} onClick={() => setTab("schedule")}>
+            {t.staff.tabs.schedule}
+          </TabButton>
+          <TabButton active={tab === "log"} onClick={() => setTab("log")}>
+            {t.staff.tabs.log}
+          </TabButton>
         </div>
 
-        <section className="mt-3">
+        <section className="mt-5">
           {tab === "tickets" &&
             (overview.data ? (
               <TicketList tickets={overview.data.tickets} isNew={isNew} onChanged={() => void overview.refresh()} onError={showError} />
@@ -123,7 +124,7 @@ export function StaffDashboard() {
           {tab === "log" &&
             (overview.data ? (
               <>
-                <p className="mb-3 text-sm text-slate-600">{t.staff.log.caption}</p>
+                <p className="mb-3 text-sm text-neutral-600">{t.staff.log.caption}</p>
                 <CallLog calls={overview.data.calls} />
               </>
             ) : (
@@ -131,7 +132,7 @@ export function StaffDashboard() {
             ))}
         </section>
 
-        <Credit className="mt-10 text-center text-xs text-slate-500" />
+        <Credit className="mt-10 text-center text-xs text-neutral-500" />
       </main>
     </div>
   );
@@ -139,7 +140,7 @@ export function StaffDashboard() {
 
 function Loading() {
   const t = useStrings();
-  return <p className="py-10 text-center text-slate-500">{t.staff.loading}</p>;
+  return <p className="py-10 text-center text-neutral-500">{t.staff.loading}</p>;
 }
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
@@ -149,7 +150,9 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`press shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-surface text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
+      className={`-mb-px flex shrink-0 items-center border-b-2 pb-2.5 text-sm font-medium transition-colors ${
+        active ? "border-brand-700 text-neutral-900 dark:border-brand-400" : "border-transparent text-neutral-500 hover:text-neutral-900"
+      }`}
     >
       {children}
     </button>

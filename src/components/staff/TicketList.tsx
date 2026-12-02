@@ -8,9 +8,9 @@ import { useStrings, useUiStore } from "../../store/ui-store.ts";
 import { CallLog } from "./CallLog.tsx";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
-  high: "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200",
-  normal: "bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200",
-  low: "bg-slate-200 text-slate-700",
+  high: "border-red-300 dark:border-red-800 text-red-800 dark:text-red-300",
+  normal: "border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-300",
+  low: "border-neutral-300 text-neutral-600",
 };
 
 interface Props {
@@ -22,7 +22,7 @@ interface Props {
 
 export function TicketList({ tickets, isNew, onChanged, onError }: Props) {
   const t = useStrings();
-  if (tickets.length === 0) return <p className="py-10 text-center text-slate-500">{t.staff.tickets.empty}</p>;
+  if (tickets.length === 0) return <p className="py-10 text-center text-neutral-500">{t.staff.tickets.empty}</p>;
   return (
     <ul className="flex flex-col gap-3">
       {tickets.map((ticket) => (
@@ -50,24 +50,24 @@ function TicketCard({ ticket, isNew, onChanged, onError }: { ticket: StaffTicket
 
   return (
     <li
-      className={`rounded-xl border bg-surface p-4 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1 starting:opacity-0 ${ticket.status === "open" ? "border-slate-200" : "border-slate-200 opacity-70"}`}
+      className={`rounded-lg border bg-surface px-5 py-4 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1 starting:opacity-0 ${ticket.status === "open" ? "border-neutral-200" : "border-neutral-200 opacity-70"}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold text-slate-900">#{ticket.id}</span>
+        <span className="font-semibold text-neutral-900">#{ticket.id}</span>
         <span className="font-medium">{t.staff.tickets.reasons[ticket.reason]}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${URGENCY_STYLE[ticket.urgency]}`}>{t.ticket.urgency[ticket.urgency]}</span>
-        {isNew && <span className="rounded-full bg-teal-700 px-2 py-0.5 text-xs text-white">{t.staff.tickets.isNew}</span>}
-        <span className="ms-auto text-xs text-slate-500 tabular-nums">{formatDateTime(ticket.createdAt, language)}</span>
+        <span className={`rounded-sm border px-1.5 text-xs leading-5 font-medium ${URGENCY_STYLE[ticket.urgency]}`}>{t.ticket.urgency[ticket.urgency]}</span>
+        {isNew && <span className="rounded-sm bg-brand-700 px-1.5 text-xs leading-5 font-medium text-white dark:bg-brand-600">{t.staff.tickets.isNew}</span>}
+        <span className="ms-auto text-xs text-neutral-500 tabular-nums">{formatDateTime(ticket.createdAt, language)}</span>
       </div>
-      <p dir="auto" className="mt-2 text-start text-slate-800">
+      <p dir="auto" className="mt-2 text-start text-neutral-800">
         {main}
       </p>
       {other !== main && (
-        <p dir="auto" className="mt-1 text-start text-sm text-slate-500">
+        <p dir="auto" className="mt-1 text-start text-sm text-neutral-500">
           {other}
         </p>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
         {ticket.chat && <span>{t.staff.tickets.chat(ticket.chat)}</span>}
         {ticket.phone && (
           <span>
@@ -86,15 +86,15 @@ function TicketCard({ ticket, isNew, onChanged, onError }: { ticket: StaffTicket
             type="button"
             onClick={() => void resolve()}
             disabled={saving}
-            className="press rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+            className="press rounded-md bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60 dark:bg-brand-600 dark:hover:bg-brand-500"
           >
             {saving ? t.staff.tickets.saving : t.staff.tickets.resolve}
           </button>
         ) : (
-          ticket.resolvedAt && <span className="text-sm text-slate-500">{t.staff.tickets.resolvedAt(formatDateTime(ticket.resolvedAt, language))}</span>
+          ticket.resolvedAt && <span className="text-sm text-neutral-500">{t.staff.tickets.resolvedAt(formatDateTime(ticket.resolvedAt, language))}</span>
         )}
         {ticket.chat && (
-          <button type="button" onClick={() => setOpen(!open)} className="text-sm font-medium text-teal-700 dark:text-teal-300 underline underline-offset-2">
+          <button type="button" onClick={() => setOpen(!open)} className="text-sm font-medium text-brand-700 dark:text-brand-300 underline-offset-2 hover:underline">
             {open ? t.staff.tickets.hideConversation : t.staff.tickets.showConversation}
           </button>
         )}
@@ -119,20 +119,20 @@ function Conversation({ ticketId }: { ticketId: number }) {
     };
   }, [ticketId]);
 
-  if (data === "loading") return <p className="mt-3 text-sm text-slate-500">{t.staff.tickets.loadingConversation}</p>;
-  if (data === "error" || data.messages.length === 0) return <p className="mt-3 text-sm text-slate-500">{t.staff.tickets.emptyConversation}</p>;
+  if (data === "loading") return <p className="mt-3 text-sm text-neutral-500">{t.staff.tickets.loadingConversation}</p>;
+  if (data === "error" || data.messages.length === 0) return <p className="mt-3 text-sm text-neutral-500">{t.staff.tickets.emptyConversation}</p>;
 
   return (
-    <div className="mt-3 flex flex-col gap-3 border-t border-slate-200 pt-3">
+    <div className="mt-3 flex flex-col gap-3 border-t border-neutral-200 pt-3">
       <ol className="flex flex-col gap-2">
         {data.messages.map((message, index) => (
-          <li key={index} className={`rounded-lg p-2 text-sm ${message.role === "patient" ? "bg-teal-50 dark:bg-teal-950/40" : "bg-slate-100"}`}>
-            <p className="text-xs font-medium text-slate-500">{message.role === "patient" ? t.staff.tickets.patient : t.staff.tickets.assistant}</p>
-            <p dir="auto" className="text-start whitespace-pre-wrap text-slate-800">
+          <li key={index} className={`rounded-md border-s-2 px-3 py-2 text-sm ${message.role === "patient" ? "border-brand-600 bg-brand-50 dark:bg-brand-950/40" : "border-neutral-300 bg-neutral-50"}`}>
+            <p className="text-xs font-medium text-neutral-500">{message.role === "patient" ? t.staff.tickets.patient : t.staff.tickets.assistant}</p>
+            <p dir="auto" className="text-start whitespace-pre-wrap text-neutral-800">
               {message.text}
             </p>
             {message.tools.length > 0 && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-neutral-500">
                 {t.staff.tickets.used} <span dir="ltr" className="font-mono">{message.tools.join(", ")}</span>
               </p>
             )}
@@ -141,7 +141,7 @@ function Conversation({ ticketId }: { ticketId: number }) {
       </ol>
       {data.calls.length > 0 && (
         <div>
-          <h4 className="mb-2 text-sm font-medium text-slate-700">{t.staff.tickets.callsInChat}</h4>
+          <h4 className="mb-2 text-sm font-medium text-neutral-700">{t.staff.tickets.callsInChat}</h4>
           <CallLog calls={data.calls} showChat={false} />
         </div>
       )}

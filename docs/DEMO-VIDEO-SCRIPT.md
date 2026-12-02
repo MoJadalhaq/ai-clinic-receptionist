@@ -19,7 +19,7 @@ worded differently each time, but the actions should be the same.
 
 ## 0:00–0:08 · Opening
 
-**Show:** the empty chat with the "Demo · fictional clinic" badge.
+**Show:** the empty chat with the "Demo · fictional clinic" label and the clinic panel (hours, departments).
 
 **Say:** "An AI receptionist for a fictional clinic in Jeddah. It books real appointments inside a
 separate hospital system, through the standard FHIR API."

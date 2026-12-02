@@ -10,13 +10,13 @@ import { EventCard } from "./EventCards.tsx";
 export function Bubble({ from, children }: { from: "patient" | "assistant"; children: ReactNode }) {
   const style =
     from === "patient"
-      ? "self-end rounded-ee-sm bg-teal-700 text-white"
-      : "self-start rounded-ss-sm border border-slate-200 bg-surface text-slate-800";
+      ? "self-end rounded-ee-sm bg-brand-700 text-white"
+      : "self-start rounded-ss-sm border border-neutral-200 bg-surface text-neutral-900";
   // A new message fades in from 6px below (200ms), instead of popping into place.
   // @starting-style (Tailwind's starting: variant) only applies when the element is first added.
   return (
     <div
-      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-xs transition-[opacity,translate] duration-200 ease-out starting:translate-y-1.5 starting:opacity-0 ${style}`}
+      className={`max-w-[85%] rounded-xl px-4 py-2.5 text-[15px] transition-[opacity,translate] duration-200 ease-out sm:max-w-[78%] starting:translate-y-1.5 starting:opacity-0 ${style}`}
     >
       {children}
     </div>
@@ -84,7 +84,7 @@ function ErrorNotice({ message }: { message: Extract<ChatMessage, { role: "error
   const canRetry = message.error !== "daily_limit" && message.error !== "demo_quota_used";
 
   return (
-    <div role="alert" className="self-stretch rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-900 dark:text-red-200">
+    <div role="alert" className="self-stretch rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-900 dark:text-red-200">
       <p>{t.errors[message.error]}</p>
       {canRetry && (
         <button
@@ -107,7 +107,7 @@ export function TypingIndicator() {
         {[0, 160, 320].map((delay) => (
           <span
             key={delay}
-            className="size-2 animate-typing rounded-full bg-slate-500"
+            className="size-2 animate-typing rounded-full bg-neutral-500"
             style={{ animationDelay: `${delay}ms` }}
           />
         ))}

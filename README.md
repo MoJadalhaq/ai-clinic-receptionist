@@ -1,6 +1,6 @@
 # AI Receptionist: a clinic front desk that books appointments in a hospital system over FHIR
 
-[![CI](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml/badge.svg)](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/demo-live-0f766e)](https://clinic.jadalhaq.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml/badge.svg)](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/demo-live-274e8e)](https://clinic.jadalhaq.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 > **Demo, fictional clinic.** "Seaside Demo Clinic, Jeddah" does not exist. Every name, phone number, insurer, price and appointment in this repository is made up.
 

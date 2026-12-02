@@ -9,7 +9,7 @@ const THEME_KEY = "ui-theme";
 export type Theme = "light" | "dark";
 
 /** The browser bar colour on phones: the header's surface colour. */
-const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#0f172a" };
+const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#171717" };
 
 function savedTheme(): Theme | null {
   try {

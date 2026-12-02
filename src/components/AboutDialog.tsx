@@ -20,7 +20,7 @@ export function AboutButton({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className={`font-medium text-teal-700 dark:text-teal-300 underline underline-offset-2 transition-colors hover:text-teal-900 dark:hover:text-teal-200 ${className}`}
+        className={`font-medium text-brand-700 dark:text-brand-300 underline decoration-brand-700/30 underline-offset-2 transition-colors hover:decoration-current dark:decoration-brand-300/40 ${className}`}
       >
         {t.about.open}
       </button>
@@ -31,21 +31,21 @@ export function AboutButton({ className = "" }: { className?: string }) {
         ref={dialog}
         aria-labelledby={titleId}
         onClick={(event) => event.target === dialog.current && close()}
-        className="about-dialog m-auto bg-surface w-[min(32rem,calc(100%-2rem))] rounded-2xl p-0 text-start text-sm text-slate-700 shadow-xl"
+        className="about-dialog m-auto w-[min(32rem,calc(100%-2rem))] rounded-xl border border-neutral-200 bg-surface p-0 text-start text-sm text-neutral-700 shadow-2xl shadow-black/15"
       >
-        <div className="max-h-[85dvh] overflow-y-auto p-5">
-          <h2 id={titleId} className="text-lg font-semibold text-slate-900">
+        <div className="max-h-[85dvh] overflow-y-auto p-6">
+          <h2 id={titleId} className="text-lg font-semibold tracking-tight text-neutral-900">
             {t.about.title}
           </h2>
           <p className="mt-2 leading-relaxed">{t.about.intro}</p>
 
-          <h3 className="mt-4 font-semibold text-slate-900">{t.about.tryTitle}</h3>
+          <h3 className="mt-4 font-semibold text-neutral-900">{t.about.tryTitle}</h3>
           <ul className="mt-1 list-disc space-y-2 ps-5">
             {t.about.tries.map((item) => (
               <li key={item.text}>
                 {item.text}
                 {item.example && (
-                  <bdi dir="auto" className="mt-1 block rounded-lg bg-teal-50 dark:bg-teal-950/50 px-2.5 py-1.5 text-teal-900 dark:text-teal-100">
+                  <bdi dir="auto" className="mt-1 block rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-neutral-900">
                     {item.example}
                   </bdi>
                 )}
@@ -53,22 +53,22 @@ export function AboutButton({ className = "" }: { className?: string }) {
             ))}
           </ul>
 
-          <h3 className="mt-4 font-semibold text-slate-900">{t.about.builtTitle}</h3>
+          <h3 className="mt-4 font-semibold text-neutral-900">{t.about.builtTitle}</h3>
           <p className="mt-1 leading-relaxed">{t.about.built}</p>
 
-          <Credit className="mt-4 border-t border-slate-200 pt-3 text-slate-600" />
+          <Credit className="mt-4 border-t border-neutral-200 pt-3 text-neutral-600" />
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <a href={REPO_URL} target="_blank" rel="noopener" className="font-medium text-teal-700 dark:text-teal-300 underline underline-offset-2">
+            <a href={REPO_URL} target="_blank" rel="noopener" className="font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2">
               {t.about.github}
             </a>
-            <a href={ARCHITECTURE_URL} target="_blank" rel="noopener" className="font-medium text-teal-700 dark:text-teal-300 underline underline-offset-2">
+            <a href={ARCHITECTURE_URL} target="_blank" rel="noopener" className="font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2">
               {t.about.architecture}
             </a>
             <button
               type="button"
               onClick={close}
-              className="press ms-auto rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800"
+              className="press ms-auto rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500"
             >
               {t.about.close}
             </button>
