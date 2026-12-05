@@ -98,7 +98,7 @@ const en = {
     newHere: "New here?",
     title: "About this demo",
     intro:
-      "A portfolio project: an AI receptionist for a fictional clinic in Jeddah that books real appointments inside a separate hospital system, through the standard FHIR R4 API. It chats in Saudi dialect, formal Arabic, English or a mix, never gives medical advice, and sends emergencies to 911.",
+      "A portfolio project: an AI receptionist for a fictional clinic in Jeddah that books real appointments inside a separate hospital system, through the standard FHIR R4 API. It chats in Saudi dialect, formal Arabic, English or a mix, never gives medical advice, and sends emergencies to 911 or 997.",
     tryTitle: "Things to try",
     tries: [
       { text: "Ask for a female doctor in Saudi dialect, with a relative date:", example: "أبغى دكتورة جلدية بعد بكرة الصبح" },
@@ -295,7 +295,7 @@ const ar: Strings = {
     newHere: "أول مرة هنا؟",
     title: "عن هذا العرض",
     intro:
-      "مشروع ضمن معرض أعمال: موظف استقبال ذكي لعيادة وهمية في جدة، يحجز مواعيد حقيقية داخل نظام مستشفى منفصل عبر واجهة FHIR R4 القياسية. يتحدث باللهجة السعودية والفصحى والإنجليزية أو خليط منها، ولا يقدم استشارات طبية، ويوجّه الحالات الطارئة إلى 911.",
+      "مشروع ضمن معرض أعمال: موظف استقبال ذكي لعيادة وهمية في جدة، يحجز مواعيد حقيقية داخل نظام مستشفى منفصل عبر واجهة FHIR R4 القياسية. يتحدث باللهجة السعودية والفصحى والإنجليزية أو خليط منها، ولا يقدم استشارات طبية، ويوجّه الحالات الطارئة إلى 911 أو 997.",
     tryTitle: "جرّب",
     tries: [
       { text: "اطلب دكتورة باللهجة السعودية مع تاريخ نسبي:", example: "أبغى دكتورة جلدية بعد بكرة الصبح" },
