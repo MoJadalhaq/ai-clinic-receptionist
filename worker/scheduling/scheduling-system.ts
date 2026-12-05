@@ -73,7 +73,7 @@ export interface PatientRecord {
 export interface AppointmentDetails {
   /** The hospital system's id for the appointment. */
   id: string;
-  /** Our reference, e.g. "SDC-K7PX". */
+  /** Our reference, e.g. "DFC-K7PX". */
   reference: string;
   status: "booked" | "cancelled";
   slotId: string;
@@ -91,7 +91,7 @@ export interface BookingRequest {
   slotId: string;
   /** An existing patient record (the tool decided the name matches), or a new patient to create with the booking. */
   patient: { kind: "existing"; record: PatientRecord } | { kind: "new"; name: string; phone: string };
-  /** A fresh reference such as "SDC-7K2Q" that findAppointmentByReference doesn't know yet. */
+  /** A fresh reference such as "DFC-7K2Q" that findAppointmentByReference doesn't know yet. */
   reference: string;
   reason: string;
 }

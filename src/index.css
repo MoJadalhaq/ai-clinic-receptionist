@@ -11,22 +11,29 @@
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Cards, panels and the header: white in light mode, near-black in dark mode (bg-surface). */
+  /* The clinic's palette: calm medical teal, clean white and soft sage, for trust, hygiene and calm.
+     The page and the cards are white (bg-page, bg-surface); near-black in dark mode. */
+  --color-page: #ffffff;
   --color-surface: #ffffff;
 
-  /* The clinic's one accent: an ink blue, used for the patient's messages, buttons, links and the
-     active tab. Everything else is neutral grey. (The hotel demo is teal; this is its own place.) */
-  --color-brand-50: oklch(97.2% 0.013 255);
-  --color-brand-100: oklch(94% 0.027 255);
-  --color-brand-200: oklch(88.5% 0.05 255);
-  --color-brand-300: oklch(80% 0.08 255);
-  --color-brand-400: oklch(69% 0.11 255);
-  --color-brand-500: oklch(58% 0.13 257);
-  --color-brand-600: oklch(50% 0.13 259);
-  --color-brand-700: oklch(43% 0.115 260); /* #274e8e */
-  --color-brand-800: oklch(37% 0.095 261);
-  --color-brand-900: oklch(31% 0.075 262);
-  --color-brand-950: oklch(23% 0.055 263);
+  /* Teal, the one accent: the patient's messages, buttons, links and the active tab. Step 700 is
+     the clinic's teal exactly (#1F6E7A; white text on it: 5.9:1). The other steps keep its hue. */
+  --color-brand-50: oklch(97.5% 0.012 209.7);
+  --color-brand-100: oklch(94.5% 0.025 209.7);
+  --color-brand-200: oklch(89% 0.045 209.7);
+  --color-brand-300: oklch(80% 0.065 209.7);
+  --color-brand-400: oklch(69% 0.08 209.7);
+  --color-brand-500: oklch(59% 0.085 209.7);
+  --color-brand-600: oklch(52% 0.08 209.7);
+  --color-brand-700: #1f6e7a;
+  --color-brand-800: oklch(39% 0.065 209.7);
+  --color-brand-900: oklch(32% 0.052 209.7);
+  --color-brand-950: oklch(24% 0.04 209.7);
+
+  /* Sage: the receptionist's messages (#D8EAE6), and a paler sage for the clinic panel, hovers and
+     card footers. Text on sage stays dark (14:1); small grey labels don't go on it (3.8:1). */
+  --color-sage: #d8eae6;
+  --color-sage-soft: oklch(97.8% 0.01 181);
 
   /* Motion: one set of curves for the whole site, so everything moves the same way.
      A strong ease-out starts fast (the interface answers at once) and settles softly.
@@ -59,7 +66,10 @@ html {
    dark: variants in the components instead. Values are Tailwind's own neutral palette. */
 html[data-theme="dark"] {
   color-scheme: dark;
+  --color-page: oklch(14.5% 0 0); /* neutral-950, #0a0a0a */
   --color-surface: oklch(20.5% 0 0); /* neutral-900, #171717 */
+  --color-sage: oklch(29% 0.022 181); /* a dark sage, #22322e: the receptionist's messages */
+  --color-sage-soft: oklch(18.5% 0.012 185); /* the clinic panel, hovers, card footers */
   --color-neutral-50: oklch(14.5% 0 0); /* neutral-950: page background */
   --color-neutral-100: oklch(26.9% 0 0); /* neutral-800: hover, shading, soft lines */
   --color-neutral-200: oklch(30% 0 0); /* between 800 and 700: borders, quieter than 700 on near-black */
@@ -74,7 +84,7 @@ html[data-theme="dark"] {
 }
 
 body {
-  @apply bg-neutral-50 font-sans text-neutral-900 antialiased;
+  @apply bg-page font-sans text-neutral-900 antialiased;
 }
 
 /* Set for one frame while the theme switches (src/store/ui-store.ts), so all colours change together. */

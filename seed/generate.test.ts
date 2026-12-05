@@ -74,7 +74,7 @@ describe("seed bookings", () => {
     expect(busy).toBeLessThan(thisWeek.length); // nearly, not completely
   });
 
-  it("use unique references shaped like SDC-7K2Q", () => {
+  it("use unique references shaped like DFC-7K2Q", () => {
     const references = seed.appointments.map((appointment) => appointment.reference);
     expect(new Set(references).size).toBe(references.length);
     expect(references.every(isReferenceCode)).toBe(true);

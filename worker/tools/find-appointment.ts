@@ -36,7 +36,7 @@ export async function findOwnAppointment(
 ): Promise<{ appointment: AppointmentDetails; doctor: Doctor; phone: string } | ToolFailure> {
   const reference = normalizeDigits(rawReference).trim().toUpperCase().replace(/\s+/g, "");
   if (!isReferenceCode(reference)) {
-    return fail("invalid_reference", "Appointment references look like SDC-7K2Q: SDC, a dash, then 4 letters or digits. Ask the patient to check it.");
+    return fail("invalid_reference", "Appointment references look like DFC-7K2Q: DFC, a dash, then 4 letters or digits. Ask the patient to check it.");
   }
   const phone = normalizePhone(rawPhone);
   if (!phone) return invalidPhoneFailure();

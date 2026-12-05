@@ -47,7 +47,7 @@ export interface SeedPatient {
 
 export interface SeedAppointment {
   id: string;
-  /** e.g. "SDC-K7PX", stored on the FHIR server as an Appointment identifier. */
+  /** e.g. "DFC-K7PX", stored on the FHIR server as an Appointment identifier. */
   reference: string;
   slotId: string;
   doctorId: string;
@@ -125,10 +125,10 @@ interface FixedAppointment {
 }
 
 export const FIXED_APPOINTMENTS: FixedAppointment[] = [
-  { id: "appt-seed-sara", reference: "SDC-K7PX", patient: SARA, doctorId: "dr-derm-2", shift: "evening", daysFromToday: 2, time: "17:00", reason: "Skin rash on both arms" },
-  { id: "appt-seed-omar", reference: "SDC-M4QR", patient: OMAR, doctorId: "dr-gp-1", shift: "morning", daysFromToday: 3, time: "09:00", reason: "فحص عام" },
-  { id: "appt-seed-fatimah-1", reference: "SDC-W9TB", patient: FATIMAH, doctorId: "dr-dent-1", shift: "morning", daysFromToday: 1, time: "10:00", reason: "تنظيف أسنان" },
-  { id: "appt-seed-fatimah-2", reference: "SDC-H3NF", patient: FATIMAH, doctorId: "dr-dent-1", shift: "morning", daysFromToday: 5, time: "10:00", reason: "حشوة" },
+  { id: "appt-seed-sara", reference: "DFC-K7PX", patient: SARA, doctorId: "dr-derm-2", shift: "evening", daysFromToday: 2, time: "17:00", reason: "Skin rash on both arms" },
+  { id: "appt-seed-omar", reference: "DFC-M4QR", patient: OMAR, doctorId: "dr-gp-1", shift: "morning", daysFromToday: 3, time: "09:00", reason: "فحص عام" },
+  { id: "appt-seed-fatimah-1", reference: "DFC-W9TB", patient: FATIMAH, doctorId: "dr-dent-1", shift: "morning", daysFromToday: 1, time: "10:00", reason: "تنظيف أسنان" },
+  { id: "appt-seed-fatimah-2", reference: "DFC-H3NF", patient: FATIMAH, doctorId: "dr-dent-1", shift: "morning", daysFromToday: 5, time: "10:00", reason: "حشوة" },
 ];
 
 const REASONS: Record<DepartmentCode, { en: string[]; ar: string[] }> = {
@@ -290,7 +290,7 @@ function pickPatient(doctor: Doctor, unit: number): SeedPatient {
 }
 
 /**
- * A reference like SDC-7K2Q drawn from the slot's hash, drawn again (with a counter) until unused.
+ * A reference like DFC-7K2Q drawn from the slot's hash, drawn again (with a counter) until unused.
  * About 900,000 codes exist and the seed uses under 1,000, so a second draw is already rare;
  * the cap turns a broken hash into an error instead of an endless loop.
  */

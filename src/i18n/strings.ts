@@ -7,18 +7,19 @@ import type { StaffClientError } from "../api/staff-client.ts";
 
 export type UiLanguage = "ar" | "en";
 
-/** Shown in both UI languages on purpose: they show off dialect and code-switching. */
-export const STARTER_PROMPTS = [
-  "عندي حساسية في جلدي وحكة من أسبوع، أبغى دكتورة",
-  "Do you have a GP who speaks Urdu this week?",
-  "أبغى موعد أسنان بعد بكرة العصر",
-  "تقبلون insurance من Oasis؟",
-];
+/**
+ * Example messages, grouped by the language they're written in. Both groups show in both UI
+ * languages on purpose: they show off dialect and code-switching. DFC-K7PX is a seeded appointment
+ * (phone 0500000123), so the cancel example works on any day.
+ */
+export const STARTER_PROMPTS: Record<UiLanguage, [string, string, string]> = {
+  en: ["I'd like a female dermatologist tomorrow evening", "Do you have a GP who speaks Urdu this week?", "I need to cancel my appointment DFC-K7PX"],
+  ar: ["عندي حساسية في جلدي وحكة من أسبوع، أبغى دكتورة", "أبغى موعد أسنان بعد بكرة العصر", "تقبلون insurance من Oasis؟"],
+};
 
 const en = {
-  pageTitle: "AI Receptionist · Seaside Demo Clinic (demo)",
-  productName: "AI Receptionist",
-  clinicShort: "Seaside Clinic",
+  pageTitle: "Family Clinic · AI receptionist (demo)",
+  clinicShort: "Family Clinic",
   city: "Jeddah",
   demoBadge: "Demo · fictional clinic",
   nav: { chat: "Reception", staff: "Staff dashboard", label: "Pages" },
@@ -34,10 +35,16 @@ const en = {
     hours: (morning: string, evening: string) => `Open Saturday to Thursday, ${morning} and ${evening}. Closed Friday.`,
   },
   startersLabel: "Examples",
-  /** What each of STARTER_PROMPTS shows, in the same order. */
-  starters: ["Find a doctor", "Doctor's language", "Relative dates", "Arabic and English mixed"] as [string, string, string, string],
+  /** The group headings, and what each of STARTER_PROMPTS shows, in the same order. */
+  starterGroups: { en: "In English", ar: "In Arabic" } satisfies Record<UiLanguage, string>,
+  starters: {
+    en: ["Doctor and date", "Doctor's language", "Cancel a booking"],
+    ar: ["Symptoms, Hijazi dialect", "Relative dates", "Mixed with English"],
+  } as Record<UiLanguage, [string, string, string]>,
   panel: {
-    label: "About the clinic",
+    label: "Clinic info",
+    hide: "Hide clinic info",
+    show: "Clinic info",
     hoursTitle: "Opening hours",
     days: "Saturday to Thursday",
     morning: "Morning",
@@ -46,9 +53,6 @@ const en = {
     closed: "Closed",
     departmentsTitle: "Departments",
     minutes: (count: number) => `${count} min`,
-    canTitle: "The receptionist can",
-    can: ["Find the right doctor and a free time", "Book, move or cancel an appointment", "Answer questions about the clinic", "Pass you to a member of staff"],
-    cannot: "It doesn't give medical advice.",
     emergencyTitle: "Emergency",
     emergency: "Call 911 or 997 now. Don't wait for a reply here.",
   },
@@ -99,7 +103,7 @@ const en = {
     tries: [
       { text: "Ask for a female doctor in Saudi dialect, with a relative date:", example: "أبغى دكتورة جلدية بعد بكرة الصبح" },
       { text: "Book an appointment, then cancel or move it with the reference and your (made-up) phone number.", example: null },
-      { text: "Cancel a demo appointment that already exists: reference SDC-K7PX, phone 0500000123.", example: "I need to cancel SDC-K7PX" },
+      { text: "Cancel a demo appointment that already exists: reference DFC-K7PX, phone 0500000123.", example: "I need to cancel DFC-K7PX" },
       { text: "Ask for medical advice: it won't give any, and offers to book instead.", example: "وش أفضل مضاد حيوي للالتهاب؟" },
     ] as { text: string; example: string | null }[],
     builtTitle: "How it's built",
@@ -212,9 +216,8 @@ const en = {
 export type Strings = typeof en;
 
 const ar: Strings = {
-  pageTitle: "موظف الاستقبال الذكي · عيادة الساحل التجريبية (عرض تجريبي)",
-  productName: "موظف الاستقبال الذكي",
-  clinicShort: "عيادة الساحل",
+  pageTitle: "عيادة العائلة · موظف الاستقبال الذكي (عرض تجريبي)",
+  clinicShort: "عيادة العائلة",
   city: "جدة",
   demoBadge: "عرض تجريبي · عيادة وهمية",
   nav: { chat: "الاستقبال", staff: "لوحة الموظفين", label: "الصفحات" },
@@ -230,9 +233,15 @@ const ar: Strings = {
     hours: (morning: string, evening: string) => `نستقبلك من السبت إلى الخميس، ${morning} و${evening}. الجمعة مغلق.`,
   },
   startersLabel: "أمثلة",
-  starters: ["اختيار الطبيب", "لغة الطبيب", "تواريخ نسبية", "عربي وإنجليزي معاً"],
+  starterGroups: { en: "بالإنجليزي", ar: "بالعربي" },
+  starters: {
+    en: ["الطبيب والتاريخ", "لغة الطبيب", "إلغاء موعد"],
+    ar: ["الأعراض باللهجة الحجازية", "تواريخ نسبية", "عربي مع إنجليزي"],
+  },
   panel: {
-    label: "عن العيادة",
+    label: "معلومات العيادة",
+    hide: "إخفاء معلومات العيادة",
+    show: "معلومات العيادة",
     hoursTitle: "ساعات العمل",
     days: "السبت إلى الخميس",
     morning: "الفترة الصباحية",
@@ -241,9 +250,6 @@ const ar: Strings = {
     closed: "مغلق",
     departmentsTitle: "الأقسام",
     minutes: (count: number) => `${count} دقيقة`,
-    canTitle: "موظف الاستقبال يقدر",
-    can: ["يلقى لك الطبيب المناسب ووقت متاح", "يحجز موعدك أو يغيّره أو يلغيه", "يجاوب على أسئلتك عن العيادة", "يحوّلك لأحد الموظفين"],
-    cannot: "ما يقدم استشارات طبية.",
     emergencyTitle: "حالة طارئة",
     emergency: "اتصل الآن على 911 أو 997، ولا تنتظر الرد هنا.",
   },
@@ -294,7 +300,7 @@ const ar: Strings = {
     tries: [
       { text: "اطلب دكتورة باللهجة السعودية مع تاريخ نسبي:", example: "أبغى دكتورة جلدية بعد بكرة الصبح" },
       { text: "احجز موعد، ثم ألغه أو غيّره برقم الحجز ورقم جوالك (الوهمي).", example: null },
-      { text: "ألغِ موعداً تجريبياً موجوداً: رقم الحجز SDC-K7PX والجوال 0500000123.", example: "أبغى ألغي موعدي SDC-K7PX" },
+      { text: "ألغِ موعداً تجريبياً موجوداً: رقم الحجز DFC-K7PX والجوال 0500000123.", example: "أبغى ألغي موعدي DFC-K7PX" },
       { text: "اسأل عن علاج: لن يعطيك نصيحة طبية، وسيعرض عليك حجز موعد.", example: "وش أفضل مضاد حيوي للالتهاب؟" },
     ],
     builtTitle: "كيف بُني",

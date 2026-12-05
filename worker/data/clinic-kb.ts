@@ -1,4 +1,4 @@
-// Knowledge base for Seaside Demo Clinic, Jeddah (fictional).
+// Knowledge base for Demo Family Clinic, Jeddah (fictional).
 //
 // THE CLINIC IS FICTIONAL. Every name, price, insurer and policy below is made up for this demo.
 //
@@ -68,8 +68,8 @@ export const INFO_TOPICS: InfoTopic[] = [
   {
     id: "appointment_policy",
     covers: "lateness, cancelling and rescheduling, how many appointments one phone number can hold",
-    en: "Patients more than 15 minutes late may be asked to take a later slot that day or rebook. Appointments can be cancelled or moved in this chat at any time before they start, with the reference (such as SDC-7K2Q) and the phone number used to book. In this demo one phone number can hold at most 2 upcoming appointments.",
-    ar: "من يتأخر أكثر من 15 دقيقة قد يُطلب منه أخذ موعد لاحق في نفس اليوم أو إعادة الحجز. يمكن إلغاء الموعد أو تغييره في هذه المحادثة في أي وقت قبل بدايته، برقم الحجز (مثل SDC-7K2Q) ورقم الجوال المستخدم في الحجز. في هذا العرض التجريبي يمكن لرقم الجوال الواحد أن يحمل موعدين قادمين كحد أقصى.",
+    en: "Patients more than 15 minutes late may be asked to take a later slot that day or rebook. Appointments can be cancelled or moved in this chat at any time before they start, with the reference (such as DFC-7K2Q) and the phone number used to book. In this demo one phone number can hold at most 2 upcoming appointments.",
+    ar: "من يتأخر أكثر من 15 دقيقة قد يُطلب منه أخذ موعد لاحق في نفس اليوم أو إعادة الحجز. يمكن إلغاء الموعد أو تغييره في هذه المحادثة في أي وقت قبل بدايته، برقم الحجز (مثل DFC-7K2Q) ورقم الجوال المستخدم في الحجز. في هذا العرض التجريبي يمكن لرقم الجوال الواحد أن يحمل موعدين قادمين كحد أقصى.",
   },
   {
     id: "languages",

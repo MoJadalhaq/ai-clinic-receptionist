@@ -63,7 +63,7 @@ describe("maskPhonesInText", () => {
   });
 
   it("leaves dates, prices, counts and appointment references alone", () => {
-    const text = "2 visits on 2026-12-10 2026-12-13, 250 SAR, appointment SDC-M8YC";
+    const text = "2 visits on 2026-12-10 2026-12-13, 250 SAR, appointment DFC-M8YC";
     expect(maskPhonesInText(text)).toBe(text);
   });
 });

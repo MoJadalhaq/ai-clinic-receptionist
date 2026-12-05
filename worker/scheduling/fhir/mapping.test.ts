@@ -53,11 +53,11 @@ describe("toDoctor", () => {
 
 describe("toAppointmentDetails", () => {
   const lookup = seedLookup(seed);
-  const sara = seed.appointments.find((candidate) => candidate.reference === "SDC-K7PX")!;
+  const sara = seed.appointments.find((candidate) => candidate.reference === "DFC-K7PX")!;
   const saraPatient = patient(seed.patients.find((candidate) => candidate.id === sara.patientId)!);
 
   it("reads a demo appointment back exactly as the in-memory system has it", async () => {
-    expect(toAppointmentDetails(appointment(sara, lookup), saraPatient)).toEqual(await memory.findAppointmentByReference("SDC-K7PX"));
+    expect(toAppointmentDetails(appointment(sara, lookup), saraPatient)).toEqual(await memory.findAppointmentByReference("DFC-K7PX"));
   });
 
   it("ignores appointments without our reference, or in states the receptionist doesn't manage", () => {
@@ -72,7 +72,7 @@ describe("newAppointment", () => {
   it("builds a booked Appointment with our reference, the slot, its length and the participants", () => {
     const doctor = { id: "dr-derm-1", department: "dermatology" as const, nameEn: "Dr. Layla Al-Harbi", nameAr: "", gender: "female" as const, languages: [] };
     const built = newAppointment({
-      reference: "SDC-7K2Q",
+      reference: "DFC-7K2Q",
       reason: "Itchy skin",
       slotId: "slot-1",
       start: "2031-01-06T09:00:00+03:00",
@@ -80,13 +80,13 @@ describe("newAppointment", () => {
       patientReference: { reference: "urn:uuid:abc", display: "New Patient" },
       doctor,
       serviceType: [{ text: "Dermatology" }],
-      location: { reference: "Location/seaside-jeddah" },
+      location: { reference: "Location/family-clinic-jeddah" },
       now: new Date("2031-01-04T06:00:00Z"),
     });
 
     expect(built).toMatchObject({
       resourceType: "Appointment",
-      identifier: [{ system: APPOINTMENT_REFERENCE_SYSTEM, value: "SDC-7K2Q" }],
+      identifier: [{ system: APPOINTMENT_REFERENCE_SYSTEM, value: "DFC-7K2Q" }],
       status: "booked",
       reasonCode: [{ text: "Itchy skin" }],
       minutesDuration: 20,
@@ -96,7 +96,7 @@ describe("newAppointment", () => {
     expect(built.participant.map((participant) => participant.actor.reference)).toEqual([
       "urn:uuid:abc",
       "Practitioner/dr-derm-1",
-      "Location/seaside-jeddah",
+      "Location/family-clinic-jeddah",
     ]);
   });
 });

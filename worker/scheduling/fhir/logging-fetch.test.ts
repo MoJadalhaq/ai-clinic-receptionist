@@ -98,7 +98,7 @@ describe("FhirCallRecorder", () => {
     const result = await scheduling.bookAppointment({
       slotId: slot.id,
       patient: { kind: "new", name: "Noura Al-Saud", phone: "+966500000321" },
-      reference: "SDC-1L0G",
+      reference: "DFC-1L0G",
       reason: "Ringing in the left ear",
     });
 
@@ -107,7 +107,7 @@ describe("FhirCallRecorder", () => {
     const transaction = recorder.calls.at(-1)!;
     expect(transaction).toMatchObject({ method: "POST", path: "(base)", status: 200 });
     expect(transaction.durationMs).toBeGreaterThanOrEqual(0);
-    expect(transaction.requestBody).toContain("SDC-1L0G");
+    expect(transaction.requestBody).toContain("DFC-1L0G");
     const everything = JSON.stringify(recorder.calls);
     for (const secret of ["Noura", "Al-Saud", "500000321", "Ringing"]) expect(everything).not.toContain(secret);
   });

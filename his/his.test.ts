@@ -132,7 +132,7 @@ describe("search", () => {
   });
 
   it("finds an appointment by identifier and a patient by phone", async () => {
-    const appointment = await fhir("GET", `/Appointment?identifier=${encode(`${APPOINTMENT_REFERENCE_SYSTEM}|SDC-K7PX`)}&_include=Appointment:patient`);
+    const appointment = await fhir("GET", `/Appointment?identifier=${encode(`${APPOINTMENT_REFERENCE_SYSTEM}|DFC-K7PX`)}&_include=Appointment:patient`);
     expect(appointment.body.entry.map((entry: any) => entry.resource.resourceType)).toEqual(["Appointment", "Patient"]);
     const patient = await fhir("GET", `/Patient?phone=${encode("+966500000123")}`);
     expect(patient.body.entry[0].resource.id).toBe("pat-seed-sara");
@@ -153,7 +153,7 @@ describe("search", () => {
 describe("transaction", () => {
   it("creates new resources, points urn:uuid references at their real ids, and updates with If-Match", async () => {
     const slot = freeSlot("dr-ent-1");
-    const { status, body } = await fhir("POST", "", booking(slot.id, "1", "SDC-T1A1"));
+    const { status, body } = await fhir("POST", "", booking(slot.id, "1", "DFC-T1A1"));
 
     expect(status).toBe(200);
     expect(body.type).toBe("transaction-response");
@@ -166,19 +166,19 @@ describe("transaction", () => {
 
   it("refuses a stale If-Match with 412 and writes nothing at all", async () => {
     const slot = freeSlot("dr-ent-1", "2031-01-06");
-    expect((await fhir("POST", "", booking(slot.id, "1", "SDC-T1A2"))).status).toBe(200); // now version 2
+    expect((await fhir("POST", "", booking(slot.id, "1", "DFC-T1A2"))).status).toBe(200); // now version 2
 
-    const stale = await fhir("POST", "", booking(slot.id, "1", "SDC-T1A3"));
+    const stale = await fhir("POST", "", booking(slot.id, "1", "DFC-T1A3"));
 
     expect(stale.status).toBe(412);
-    const found = await fhir("GET", `/Appointment?identifier=${encode(`${APPOINTMENT_REFERENCE_SYSTEM}|SDC-T1A3`)}`);
+    const found = await fhir("GET", `/Appointment?identifier=${encode(`${APPOINTMENT_REFERENCE_SYSTEM}|DFC-T1A3`)}`);
     expect(found.body.entry).toEqual([]);
   });
 
   it("lets exactly one of 10 simultaneous transactions with the same version through; the rest get 412", async () => {
     const slot = freeSlot("dr-gp-2");
     const responses = await Promise.all(
-      Array.from({ length: 10 }, (_, index) => fhir("POST", "", booking(slot.id, "1", `SDC-1R${String(index).padStart(2, "0")}`))),
+      Array.from({ length: 10 }, (_, index) => fhir("POST", "", booking(slot.id, "1", `DFC-1R${String(index).padStart(2, "0")}`))),
     );
     expect(responses.map((response) => response.status).sort()).toEqual([200, 412, 412, 412, 412, 412, 412, 412, 412, 412]);
     expect((await fhir("GET", `/Slot/${slot.id}`)).body.meta.versionId).toBe("2");
@@ -186,7 +186,7 @@ describe("transaction", () => {
 
   it("keeps the replaced version readable with vread", async () => {
     const slot = freeSlot("dr-dent-1");
-    await fhir("POST", "", booking(slot.id, "1", "SDC-T1A4"));
+    await fhir("POST", "", booking(slot.id, "1", "DFC-T1A4"));
     const old = await fhir("GET", `/Slot/${slot.id}/_history/1`);
     expect(old.body).toMatchObject({ status: "free", meta: { versionId: "1" } });
   });

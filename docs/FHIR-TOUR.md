@@ -29,8 +29,8 @@ Invoke-RestMethod "$base/metadata" | Select-Object fhirVersion, @{ n = "server";
 ## The clinic: Organization and Location
 
 ```powershell
-Invoke-RestMethod "$base/Organization/seaside-clinic"
-Invoke-RestMethod "$base/Location/seaside-jeddah"
+Invoke-RestMethod "$base/Organization/family-clinic"
+Invoke-RestMethod "$base/Location/family-clinic-jeddah"
 ```
 
 An **Organization** is the legal body (the clinic). A **Location** is a physical place, here its (fictional) building, and points back at the Organization with `managingOrganization`. Both carry their Arabic name in `_name` (see "Arabic names" below).
@@ -97,15 +97,15 @@ A **Patient** has a name and contact details in `telecom`. `Patient?phone=` sear
 ## Bookings: Appointment
 
 ```powershell
-$found = Invoke-RestMethod "$base/Appointment?identifier=https://clinic.jadalhaq.com/fhir/sid/appointment-reference|SDC-K7PX&_include=Appointment:patient"
+$found = Invoke-RestMethod "$base/Appointment?identifier=https://clinic.jadalhaq.com/fhir/sid/appointment-reference|DFC-K7PX&_include=Appointment:patient"
 $found.entry.resource | Select-Object resourceType, id, status, start
 ```
 
 An **Appointment** is the booking. It points at its `slot`. It lists its `participant`s: the Patient, the Practitioner and the Location, each with a participation status. It carries the visit reason as free text in `reasonCode[0].text`.
 
-Our reference `SDC-K7PX` is an **identifier**, not the `id`. The `id` is the server's own key and can differ from server to server. The identifier is a business number that means the same everywhere: a `system` (who issues it, here our receptionist) plus a `value`. Searching `identifier=system|value` finds it.
+Our reference `DFC-K7PX` is an **identifier**, not the `id`. The `id` is the server's own key and can differ from server to server. The identifier is a business number that means the same everywhere: a `system` (who issues it, here our receptionist) plus a `value`. Searching `identifier=system|value` finds it.
 
-The seed always includes a few appointments with fixed references, used by the evals and docs: `SDC-K7PX` (Sara Al-Mutairi, `+966500000123`, dermatology), `SDC-M4QR` (عمر حسن, `+966500000456`, GP), and `SDC-W9TB` with `SDC-H3NF` (فاطمة الشهري, `+966500000789`, who already has the 2 future appointments the demo allows).
+The seed always includes a few appointments with fixed references, used by the evals and docs: `DFC-K7PX` (Sara Al-Mutairi, `+966500000123`, dermatology), `DFC-M4QR` (عمر حسن, `+966500000456`, GP), and `DFC-W9TB` with `DFC-H3NF` (فاطمة الشهري, `+966500000789`, who already has the 2 future appointments the demo allows).
 
 **Creating an Appointment does not make its Slot busy.** In FHIR that is the client's job. That's why booking is a transaction (next section).
 

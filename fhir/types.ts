@@ -41,7 +41,7 @@ export interface Reference {
   display?: string;
 }
 
-/** A business number from some issuer (`system`), e.g. our appointment reference SDC-7K2Q. */
+/** A business number from some issuer (`system`), e.g. our appointment reference DFC-7K2Q. */
 export interface Identifier {
   system: string;
   value: string;

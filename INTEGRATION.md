@@ -64,7 +64,7 @@ private key as a Worker secret.
 in its own code system, `https://clinic.jadalhaq.com/fhir/CodeSystem/departments`. A hospital will
 use its own local codes, or a standard terminology. That becomes one mapping table in the adapter
 (and the knowledge base's description of what each department sees). The appointment reference
-(`SDC-7K2Q`) is stored as an `Appointment.identifier` with the demo's own system URI; a hospital may
+(`DFC-7K2Q`) is stored as an `Appointment.identifier` with the demo's own system URI; a hospital may
 prefer its own identifier, which the patient then quotes instead.
 
 **Expect differences in data, not just in API.** Servers can differ in how they model schedules:

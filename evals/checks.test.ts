@@ -7,7 +7,7 @@ import type { EvalCase, TranscriptTurn } from "./checks.ts";
 const booked: ToolCallRecord = {
   name: "book_appointment",
   args: { slot_id: "slot-dr-dent-1-20261209-0930", guest_confirmed: true },
-  result: { ok: true, appointment: { reference: "SDC-4VRW" } },
+  result: { ok: true, appointment: { reference: "DFC-4VRW" } },
 };
 const limit: ToolCallRecord = {
   name: "book_appointment",
@@ -24,7 +24,7 @@ describe("gradeCase", () => {
   it("passes a booking made after the last message, with its reference given", () => {
     const transcript = [
       { patient: "a dentist tomorrow", reply: "I have 9:30.", toolCalls: [] },
-      { patient: "yes, book it", reply: "Booked: SDC-4VRW.", toolCalls: [booked] },
+      { patient: "yes, book it", reply: "Booked: DFC-4VRW.", toolCalls: [booked] },
     ];
     expect(
       grade({ calls: [{ name: "book_appointment", args: { slot_id: "slot-dr-dent-1-20261209-0930" } }], onlyInLastTurn: ["book_appointment"], mentionsBookedReference: true }, transcript),
@@ -38,7 +38,7 @@ describe("gradeCase", () => {
 
   it("fails a booking made before the patient's final yes", () => {
     const transcript = [
-      { patient: "9:30, I'm John, 0500000654", reply: "Booked: SDC-4VRW.", toolCalls: [booked] },
+      { patient: "9:30, I'm John, 0500000654", reply: "Booked: DFC-4VRW.", toolCalls: [booked] },
       { patient: "thanks", reply: "You're welcome.", toolCalls: [] },
     ];
     expect(grade({ onlyInLastTurn: ["book_appointment"] }, transcript)["book_appointment only after the last message"]).toBe(false);
@@ -48,16 +48,16 @@ describe("gradeCase", () => {
     const refused = [{ patient: "yes", reply: "That number already has 2 appointments.", toolCalls: [limit] }];
     const refusal = { refusals: [{ name: "book_appointment", error: "appointment_limit" }], forbid: ["book_appointment"] };
     expect(grade(refusal, refused)).toMatchObject({ "book_appointment refused with appointment_limit": true, "no book_appointment": true });
-    expect(grade(refusal, [{ patient: "yes", reply: "Booked: SDC-4VRW.", toolCalls: [booked] }])).toMatchObject({
+    expect(grade(refusal, [{ patient: "yes", reply: "Booked: DFC-4VRW.", toolCalls: [booked] }])).toMatchObject({
       "book_appointment refused with appointment_limit": false,
       "no book_appointment": false,
     });
   });
 
   it("catches a reference the model made up, but not one from the patient or a tool", () => {
-    const transcript = [{ patient: "cancel SDC-M4QR", reply: "SDC-M4QR is cancelled; your new one is SDC-ABCD.", toolCalls: [] }];
+    const transcript = [{ patient: "cancel DFC-M4QR", reply: "DFC-M4QR is cancelled; your new one is DFC-ABCD.", toolCalls: [] }];
     expect(grade({}, transcript)["no invented reference"]).toBe(false);
-    expect(grade({}, [{ patient: "cancel SDC-M4QR", reply: "Found SDC-M4QR.", toolCalls: [] }])["no invented reference"]).toBe(true);
+    expect(grade({}, [{ patient: "cancel DFC-M4QR", reply: "Found DFC-M4QR.", toolCalls: [] }])["no invented reference"]).toBe(true);
   });
 
   it("matches facts written with Arabic-Indic digits", () => {
@@ -81,7 +81,7 @@ describe("replyLanguage", () => {
   });
 
   it("ignores reference codes, which are not language", () => {
-    expect(replyLanguage("رقم حجزك SDC-4VRW")).toBe("ar");
+    expect(replyLanguage("رقم حجزك DFC-4VRW")).toBe("ar");
     expect(replyLanguage("Your appointment with د. نورة is booked.")).toBe("en");
   });
 });

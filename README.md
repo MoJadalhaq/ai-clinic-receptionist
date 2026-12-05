@@ -1,8 +1,8 @@
 # AI Receptionist: a clinic front desk that books appointments in a hospital system over FHIR
 
-[![CI](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml/badge.svg)](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/demo-live-274e8e)](https://clinic.jadalhaq.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml/badge.svg)](https://github.com/MoJadalhaq/ai-clinic-receptionist/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/demo-live-1f6e7a)](https://clinic.jadalhaq.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Demo, fictional clinic.** "Seaside Demo Clinic, Jeddah" does not exist. Every name, phone number, insurer, price and appointment in this repository is made up.
+> **Demo, fictional clinic.** "Demo Family Clinic, Jeddah" does not exist. Every name, phone number, insurer, price and appointment in this repository is made up.
 
 **Live demo:** [clinic.jadalhaq.com](https://clinic.jadalhaq.com) · staff dashboard: [clinic.jadalhaq.com/staff](https://clinic.jadalhaq.com/staff)
 
@@ -165,4 +165,4 @@ MIT, see [LICENSE](LICENSE). The clinic, its doctors, its patients and all the d
 
 ## Author
 
-Built by Mohammed Jadalhaq: [jadalhaq.com](https://jadalhaq.com) · [GitHub](https://github.com/MoJadalhaq) · [LinkedIn](https://www.linkedin.com/in/mohammedjadalhaq/)
+Built by Mohammed Jadalhaq: [portfolio.jadalhaq.com](https://portfolio.jadalhaq.com) · [GitHub](https://github.com/MoJadalhaq) · [LinkedIn](https://www.linkedin.com/in/mohammedjadalhaq/)

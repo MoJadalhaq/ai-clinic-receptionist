@@ -68,7 +68,7 @@ export function AboutButton({ className = "" }: { className?: string }) {
             <button
               type="button"
               onClick={close}
-              className="press ms-auto rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500"
+              className="press ms-auto rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800 dark:hover:bg-brand-600"
             >
               {t.about.close}
             </button>

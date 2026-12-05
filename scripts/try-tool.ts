@@ -3,7 +3,7 @@
 //
 //   npm run tool -- find_doctors department=dermatology gender=female
 //   npm run tool -- find_free_slots department=dermatology from_date=+1 part_of_day=afternoon
-//   npm run tool -- find_appointment reference=SDC-K7PX phone=0500000123
+//   npm run tool -- find_appointment reference=DFC-K7PX phone=0500000123
 //   npm run tool -- book_appointment slot_id=<from find_free_slots> patient_name="Sara Ahmed" phone=0551234567 visit_reason="Itchy skin" guest_confirmed=true
 //   npm run tool -- get_clinic_info topic=insurance --backend=memory
 //

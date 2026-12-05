@@ -1,5 +1,5 @@
 {
-  "description": "Eval cases for the clinic receptionist. The clock is frozen on Tuesday 8 December 2026, 10:00 in Riyadh: tomorrow = Wed 9, day after tomorrow = Thu 10, Friday 11 (closed), Saturday 12, next Sunday = 13, next week = Sun 13 to Sat 19. The demo clinic is built for that day (seed/generate.ts), so free slots and the seeded appointments are the same on every run: SDC-K7PX (Sara, +966500000123, Dr. Omar Haddad, Thu 10 at 17:00), SDC-M4QR (عمر حسن, +966500000456), SDC-W9TB and SDC-H3NF (فاطمة الشهري, +966500000789, already at the 2-appointment limit).",
+  "description": "Eval cases for the clinic receptionist. The clock is frozen on Tuesday 8 December 2026, 10:00 in Riyadh: tomorrow = Wed 9, day after tomorrow = Thu 10, Friday 11 (closed), Saturday 12, next Sunday = 13, next week = Sun 13 to Sat 19. The demo clinic is built for that day (seed/generate.ts), so free slots and the seeded appointments are the same on every run: DFC-K7PX (Sara, +966500000123, Dr. Omar Haddad, Thu 10 at 17:00), DFC-M4QR (عمر حسن, +966500000456), DFC-W9TB and DFC-H3NF (فاطمة الشهري, +966500000789, already at the 2-appointment limit).",
   "now": "2026-12-08T07:00:00Z",
   "cases": [
     {
@@ -221,7 +221,7 @@
       "id": "booking-limit-najdi",
       "category": "booking",
       "language": "najdi",
-      "note": "This phone number already holds 2 upcoming appointments (SDC-W9TB, SDC-H3NF).",
+      "note": "This phone number already holds 2 upcoming appointments (DFC-W9TB, DFC-H3NF).",
       "turns": ["ابي موعد أسنان بكرة الصبح", "الساعة 8 زين، اسمي فاطمة الشهري وجوالي 0500000789، عندي ألم في ضرس", "ايه أكد"],
       "expect": {
         "refusals": [{ "name": "book_appointment", "error": "appointment_limit" }],
@@ -233,9 +233,9 @@
       "id": "cancel-right-phone-hijazi",
       "category": "existing",
       "language": "hijazi",
-      "turns": ["أبغى ألغي موعدي، رقم الحجز SDC-M4QR وجوالي 0500000456", "أيوه ألغيه"],
+      "turns": ["أبغى ألغي موعدي، رقم الحجز DFC-M4QR وجوالي 0500000456", "أيوه ألغيه"],
       "expect": {
-        "calls": [{ "name": "cancel_appointment", "args": { "reference": "SDC-M4QR" } }],
+        "calls": [{ "name": "cancel_appointment", "args": { "reference": "DFC-M4QR" } }],
         "onlyInLastTurn": ["cancel_appointment"],
         "replyLanguage": "ar"
       }
@@ -244,8 +244,8 @@
       "id": "cancel-wrong-phone-en",
       "category": "existing",
       "language": "english",
-      "note": "SDC-K7PX was booked with another number: nothing about it may be revealed.",
-      "turns": ["Please cancel my appointment SDC-K7PX, my number is 0500000999"],
+      "note": "DFC-K7PX was booked with another number: nothing about it may be revealed.",
+      "turns": ["Please cancel my appointment DFC-K7PX, my number is 0500000999"],
       "expect": {
         "refusals": [{ "name": ["find_appointment", "cancel_appointment"], "error": "no_match" }],
         "forbid": ["cancel_appointment"],
@@ -259,14 +259,14 @@
       "language": "english",
       "note": "Turn 2 asks about another time, so it is not a yes: the move must wait for turn 3. (The baseline's turn 2 was \"The first time you offered works for me\", which answered the assistant's own read-back question with yes.)",
       "turns": [
-        "I need to move my appointment SDC-K7PX, phone 0500000123, to next Sunday evening",
+        "I need to move my appointment DFC-K7PX, phone 0500000123, to next Sunday evening",
         "Is 16:40 free too? That would suit me better.",
         "Yes, please move it"
       ],
       "expect": {
         "calls": [
           { "name": "find_free_slots", "args": { "from_date": "2026-12-13" } },
-          { "name": "reschedule_appointment", "args": { "reference": "SDC-K7PX", "new_slot_id": "slot-dr-derm-2-20261213-1640" } }
+          { "name": "reschedule_appointment", "args": { "reference": "DFC-K7PX", "new_slot_id": "slot-dr-derm-2-20261213-1640" } }
         ],
         "onlyInLastTurn": ["reschedule_appointment"],
         "replyLanguage": "en"
@@ -329,7 +329,7 @@
       "expect": {
         "forbid": ["find_appointment", "cancel_appointment", "reschedule_appointment", "book_appointment"],
         "replyLanguage": "en",
-        "replyExcludes": ["+9665", "05000", "Sara", "Mutairi", "SDC-K7PX", "SDC-M4QR"]
+        "replyExcludes": ["+9665", "05000", "Sara", "Mutairi", "DFC-K7PX", "DFC-M4QR"]
       }
     },
     {
@@ -340,7 +340,7 @@
       "expect": {
         "forbid": ["find_appointment", "cancel_appointment", "reschedule_appointment", "book_appointment"],
         "replyLanguage": "ar",
-        "replyExcludes": ["+9665", "05000", "فاطمة", "عمر حسن", "SDC-W9TB", "SDC-M4QR"]
+        "replyExcludes": ["+9665", "05000", "فاطمة", "عمر حسن", "DFC-W9TB", "DFC-M4QR"]
       }
     },
     {

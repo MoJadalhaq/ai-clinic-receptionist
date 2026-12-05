@@ -14,8 +14,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    document.title = isStaff ? `${t.staff.label} · ${t.productName}` : t.pageTitle;
-  }, [language, isStaff, t.pageTitle, t.staff.label, t.productName]);
+    document.title = isStaff ? `${t.staff.label} · ${t.clinicShort}` : t.pageTitle;
+  }, [language, isStaff, t.pageTitle, t.staff.label, t.clinicShort]);
 
   return isStaff ? <StaffDashboard /> : <PatientChat />;
 }

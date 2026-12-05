@@ -62,7 +62,7 @@ export function describeSchedulingContract(backend: ContractBackend): void {
 
     // References with a 0 or 1 in them: the seed never makes those, so they can't clash with it.
     let referenceCount = 0;
-    const testReference = () => `SDC-1${String(++referenceCount).padStart(3, "0")}`;
+    const testReference = () => `DFC-1${String(++referenceCount).padStart(3, "0")}`;
     let phoneCount = 0;
     const testPhone = () => `+9665000090${String(++phoneCount).padStart(2, "0")}`;
 
@@ -174,10 +174,10 @@ export function describeSchedulingContract(backend: ContractBackend): void {
 
     describe("findAppointmentByReference", () => {
       it("finds an appointment with its doctor, time in Riyadh, reason and patient", async () => {
-        const seeded = seed.appointments.find((appointment) => appointment.reference === "SDC-K7PX")!;
+        const seeded = seed.appointments.find((appointment) => appointment.reference === "DFC-K7PX")!;
         const slot = seed.slots.find((candidate) => candidate.id === seeded.slotId)!;
-        expect(await system.findAppointmentByReference("SDC-K7PX")).toMatchObject({
-          reference: "SDC-K7PX",
+        expect(await system.findAppointmentByReference("DFC-K7PX")).toMatchObject({
+          reference: "DFC-K7PX",
           status: "booked",
           slotId: slot.id,
           doctorId: "dr-derm-2",
@@ -191,7 +191,7 @@ export function describeSchedulingContract(backend: ContractBackend): void {
       });
 
       it("returns null for an unknown reference", async () => {
-        expect(await system.findAppointmentByReference("SDC-ZZZZ")).toBeNull();
+        expect(await system.findAppointmentByReference("DFC-ZZZZ")).toBeNull();
       });
     });
 
@@ -201,7 +201,7 @@ export function describeSchedulingContract(backend: ContractBackend): void {
       });
 
       it("leaves out appointments that started before `now`", async () => {
-        const first = seed.appointments.find((appointment) => appointment.reference === "SDC-W9TB")!;
+        const first = seed.appointments.find((appointment) => appointment.reference === "DFC-W9TB")!;
         const firstStart = seed.slots.find((slot) => slot.id === first.slotId)!.start;
         const justAfter = new Date(Date.parse(firstStart) + 60_000);
         expect(await system.countUpcomingAppointments(["pat-seed-fatimah"], justAfter)).toBe(1);
@@ -235,7 +235,7 @@ export function describeSchedulingContract(backend: ContractBackend): void {
         expect(listed.map(({ reference, start }) => ({ reference, start })).sort(byStartThenId((item) => item.reference))).toEqual(expected);
         expect(listed.map((appointment) => Date.parse(appointment.start))).toEqual(listed.map((appointment) => Date.parse(appointment.start)).sort((a, b) => a - b));
         // Sara's seed appointment is on the Monday, inside the period, with her patient record attached.
-        expect(listed.find((appointment) => appointment.reference === "SDC-K7PX")?.patient).toEqual({
+        expect(listed.find((appointment) => appointment.reference === "DFC-K7PX")?.patient).toEqual({
           id: "pat-seed-sara",
           name: "Sara Al-Mutairi",
           phone: "+966500000123",
@@ -336,24 +336,24 @@ export function describeSchedulingContract(backend: ContractBackend): void {
 
     describe("cancelAppointment", () => {
       it("cancels an appointment and frees its slot", async () => {
-        const omar = (await system.findAppointmentByReference("SDC-M4QR"))!;
+        const omar = (await system.findAppointmentByReference("DFC-M4QR"))!;
 
         const result = await system.cancelAppointment(omar.id);
 
         expect(result).toEqual({ status: "cancelled", appointment: { ...omar, status: "cancelled" } });
-        expect((await system.findAppointmentByReference("SDC-M4QR"))?.status).toBe("cancelled");
+        expect((await system.findAppointmentByReference("DFC-M4QR"))?.status).toBe("cancelled");
         expect((await system.getSlot(omar.slotId))?.status).toBe("free");
         const freeAgain = await system.findFreeSlots({ doctorId: omar.doctorId, from: omar.start, to: omar.end });
         expect(freeAgain.map((slot) => slot.slotId)).toEqual([omar.slotId]);
       });
 
       it("says already_cancelled when it is cancelled again", async () => {
-        const omar = (await system.findAppointmentByReference("SDC-M4QR"))!;
+        const omar = (await system.findAppointmentByReference("DFC-M4QR"))!;
         expect(await system.cancelAppointment(omar.id)).toEqual({ status: "already_cancelled" });
       });
 
       it("no longer counts a cancelled appointment as upcoming", async () => {
-        const second = (await system.findAppointmentByReference("SDC-H3NF"))!;
+        const second = (await system.findAppointmentByReference("DFC-H3NF"))!;
         await system.cancelAppointment(second.id);
         expect(await system.countUpcomingAppointments(["pat-seed-fatimah"], NOW)).toBe(1);
       });
@@ -398,7 +398,7 @@ export function describeSchedulingContract(backend: ContractBackend): void {
       });
 
       it("says not_booked for a cancelled appointment", async () => {
-        const omar = (await system.findAppointmentByReference("SDC-M4QR"))!; // cancelled above
+        const omar = (await system.findAppointmentByReference("DFC-M4QR"))!; // cancelled above
         expect(await system.rescheduleAppointment(omar.id, freshFreeSlot("dr-gp-1").id)).toEqual({ status: "not_booked" });
       });
 

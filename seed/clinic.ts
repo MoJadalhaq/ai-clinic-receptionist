@@ -8,10 +8,10 @@ import type { DepartmentCode, Gender } from "../shared/types.ts";
 import { MONDAY, SATURDAY, SUNDAY, THURSDAY, TUESDAY, WEDNESDAY } from "../worker/domain/dates.ts";
 
 export const CLINIC = {
-  organizationId: "seaside-clinic",
-  locationId: "seaside-jeddah",
-  nameEn: "Seaside Demo Clinic, Jeddah",
-  nameAr: "عيادة الساحل التجريبية، جدة",
+  organizationId: "family-clinic",
+  locationId: "family-clinic-jeddah",
+  nameEn: "Demo Family Clinic, Jeddah",
+  nameAr: "عيادة العائلة التجريبية، جدة",
   // Obviously fake, like every phone number in this repo.
   phone: "+966120000000",
 } as const;

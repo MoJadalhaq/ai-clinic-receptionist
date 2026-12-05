@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { generateReferenceCode, isReferenceCode } from "./reference-code.ts";
 
 describe("generateReferenceCode", () => {
-  it("produces codes like SDC-7K2Q", () => {
+  it("produces codes like DFC-7K2Q", () => {
     for (let i = 0; i < 200; i++) {
-      expect(generateReferenceCode()).toMatch(/^SDC-[A-Z2-9]{4}$/);
+      expect(generateReferenceCode()).toMatch(/^DFC-[A-Z2-9]{4}$/);
     }
   });
 
@@ -23,10 +23,10 @@ describe("generateReferenceCode", () => {
 describe("isReferenceCode", () => {
   it("accepts generated codes and rejects everything else", () => {
     expect(isReferenceCode(generateReferenceCode())).toBe(true);
-    expect(isReferenceCode("SDC-K7M2")).toBe(true);
-    expect(isReferenceCode("SDC-K7M")).toBe(false);
-    expect(isReferenceCode("SDC-K0M2")).toBe(false);
-    expect(isReferenceCode("sdc-k7m2")).toBe(false);
+    expect(isReferenceCode("DFC-K7M2")).toBe(true);
+    expect(isReferenceCode("DFC-K7M")).toBe(false);
+    expect(isReferenceCode("DFC-K0M2")).toBe(false);
+    expect(isReferenceCode("dfc-k7m2")).toBe(false);
     expect(isReferenceCode("ABC-K7M2")).toBe(false);
   });
 });

@@ -23,7 +23,7 @@ export function capabilityStatement(baseUrl: string, now: Date) {
     status: "active",
     date: now.toISOString(),
     kind: "instance",
-    software: { name: "Seaside Demo HIS", version: "1.0.0" },
+    software: { name: "Demo HIS", version: "1.0.0" },
     implementation: {
       description:
         "A demo hospital information system (fictional) implementing only the FHIR R4 subset that the AI receptionist uses. Writes go through transaction Bundles only. Slots keep schedule, status, start and end. Date searches take instants with a time zone. Results: _count (up to 1000), _summary=count, _sort=start on Slot and _sort=date on Appointment. Unsupported search parameters are refused with a 400, not ignored.",

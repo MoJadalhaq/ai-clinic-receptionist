@@ -68,12 +68,12 @@ describe("search", () => {
     await client.search("Slot", {
       schedule: "Schedule/a,Schedule/b",
       start: ["ge2026-12-10T00:00:00+03:00", "lt2026-12-11T00:00:00+03:00"],
-      identifier: "https://clinic.example/sid|SDC-K7PX",
+      identifier: "https://clinic.example/sid|DFC-K7PX",
       skipped: undefined,
     });
 
     expect(calls[0]?.url).toBe(
-      `${BASE}/Slot?schedule=Schedule%2Fa%2CSchedule%2Fb&start=ge2026-12-10T00%3A00%3A00%2B03%3A00&start=lt2026-12-11T00%3A00%3A00%2B03%3A00&identifier=https%3A%2F%2Fclinic.example%2Fsid%7CSDC-K7PX`,
+      `${BASE}/Slot?schedule=Schedule%2Fa%2CSchedule%2Fb&start=ge2026-12-10T00%3A00%3A00%2B03%3A00&start=lt2026-12-11T00%3A00%3A00%2B03%3A00&identifier=https%3A%2F%2Fclinic.example%2Fsid%7CDFC-K7PX`,
     );
   });
 

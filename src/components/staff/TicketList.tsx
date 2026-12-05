@@ -56,7 +56,7 @@ function TicketCard({ ticket, isNew, onChanged, onError }: { ticket: StaffTicket
         <span className="font-semibold text-neutral-900">#{ticket.id}</span>
         <span className="font-medium">{t.staff.tickets.reasons[ticket.reason]}</span>
         <span className={`rounded-sm border px-1.5 text-xs leading-5 font-medium ${URGENCY_STYLE[ticket.urgency]}`}>{t.ticket.urgency[ticket.urgency]}</span>
-        {isNew && <span className="rounded-sm bg-brand-700 px-1.5 text-xs leading-5 font-medium text-white dark:bg-brand-600">{t.staff.tickets.isNew}</span>}
+        {isNew && <span className="rounded-sm bg-brand-700 px-1.5 text-xs leading-5 font-medium text-white">{t.staff.tickets.isNew}</span>}
         <span className="ms-auto text-xs text-neutral-500 tabular-nums">{formatDateTime(ticket.createdAt, language)}</span>
       </div>
       <p dir="auto" className="mt-2 text-start text-neutral-800">
@@ -86,7 +86,7 @@ function TicketCard({ ticket, isNew, onChanged, onError }: { ticket: StaffTicket
             type="button"
             onClick={() => void resolve()}
             disabled={saving}
-            className="press rounded-md bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60 dark:bg-brand-600 dark:hover:bg-brand-500"
+            className="press rounded-md bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60 dark:hover:bg-brand-600"
           >
             {saving ? t.staff.tickets.saving : t.staff.tickets.resolve}
           </button>

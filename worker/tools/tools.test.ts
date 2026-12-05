@@ -180,7 +180,7 @@ describe("book_appointment", () => {
       patient_name: "Noura Al-Saud",
       reason: "Itchy rash on the arms",
     });
-    expect(result.appointment.reference).toMatch(/^SDC-[A-Z2-9]{4}$/);
+    expect(result.appointment.reference).toMatch(/^DFC-[A-Z2-9]{4}$/);
     expect((await scheduling.getSlot(slot.id))?.status).toBe("busy");
     expect(await scheduling.findPatientsByPhone("+966500000321")).toHaveLength(1);
   });
@@ -245,20 +245,20 @@ describe("book_appointment", () => {
   });
 
   it("draws another reference when the first one is already in use", async () => {
-    const codes = ["SDC-K7PX", "SDC-2222"]; // SDC-K7PX belongs to Sara's seed appointment
+    const codes = ["DFC-K7PX", "DFC-2222"]; // DFC-K7PX belongs to Sara's seed appointment
     const result = await call("book_appointment", booking(freeSlot("dr-ent-1", "2026-12-13").id), { ...ctx, newReferenceCode: () => codes.shift()! });
-    expect(result.appointment.reference).toBe("SDC-2222");
+    expect(result.appointment.reference).toBe("DFC-2222");
   });
 });
 
 describe("find_appointment", () => {
   it("finds an appointment by reference and phone, in any common format", async () => {
-    const result = await call("find_appointment", { reference: "sdc-k7px", phone: "050 000 0123" });
-    expect(result.appointment).toMatchObject({ reference: "SDC-K7PX", doctor_id: "dr-derm-2", time: "17:00", patient_name: "Sara Al-Mutairi" });
+    const result = await call("find_appointment", { reference: "dfc-k7px", phone: "050 000 0123" });
+    expect(result.appointment).toMatchObject({ reference: "DFC-K7PX", doctor_id: "dr-derm-2", time: "17:00", patient_name: "Sara Al-Mutairi" });
   });
 
   it("reveals nothing when the phone doesn't match", async () => {
-    const result = await call("find_appointment", { reference: "SDC-K7PX", phone: "0500000999" });
+    const result = await call("find_appointment", { reference: "DFC-K7PX", phone: "0500000999" });
     expect(result).toMatchObject({ ok: false, error: "no_match" });
     expect(JSON.stringify(result)).not.toMatch(/Omar|Haddad|17:00|Sara/);
   });
@@ -269,33 +269,33 @@ describe("find_appointment", () => {
 });
 
 describe("cancel_appointment", () => {
-  const sara = { reference: "SDC-K7PX", phone: "0500000123" };
+  const sara = { reference: "DFC-K7PX", phone: "0500000123" };
 
   it("needs confirmation, then cancels and frees the slot", async () => {
     expect(await call("cancel_appointment", { ...sara, guest_confirmed: false })).toMatchObject({ error: "not_confirmed" });
-    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.status).toBe("booked");
+    expect((await scheduling.findAppointmentByReference("DFC-K7PX"))?.status).toBe("booked");
 
     const result = await call("cancel_appointment", { ...sara, guest_confirmed: true });
 
-    expect(result).toMatchObject({ ok: true, appointment: { reference: "SDC-K7PX", status: "cancelled" } });
-    const appointment = await scheduling.findAppointmentByReference("SDC-K7PX");
+    expect(result).toMatchObject({ ok: true, appointment: { reference: "DFC-K7PX", status: "cancelled" } });
+    const appointment = await scheduling.findAppointmentByReference("DFC-K7PX");
     expect((await scheduling.getSlot(appointment!.slotId))?.status).toBe("free");
     expect(await call("cancel_appointment", { ...sara, guest_confirmed: true })).toMatchObject({ error: "already_cancelled" });
   });
 
   it("refuses in the same message the phone number was given", async () => {
-    const result = await call("cancel_appointment", { ...sara, guest_confirmed: true }, { ...ctx, latestPatientMessage: "cancel SDC-K7PX, my number is 0500000123" });
+    const result = await call("cancel_appointment", { ...sara, guest_confirmed: true }, { ...ctx, latestPatientMessage: "cancel DFC-K7PX, my number is 0500000123" });
     expect(result).toMatchObject({ error: "not_confirmed" });
   });
 
   it("refuses with a wrong phone number", async () => {
-    expect(await call("cancel_appointment", { reference: "SDC-K7PX", phone: "0500000999", guest_confirmed: true })).toMatchObject({ error: "no_match" });
-    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.status).toBe("booked");
+    expect(await call("cancel_appointment", { reference: "DFC-K7PX", phone: "0500000999", guest_confirmed: true })).toMatchObject({ error: "no_match" });
+    expect((await scheduling.findAppointmentByReference("DFC-K7PX"))?.status).toBe("booked");
   });
 });
 
 describe("reschedule_appointment", () => {
-  const sara = { reference: "SDC-K7PX", phone: "0500000123", guest_confirmed: true };
+  const sara = { reference: "DFC-K7PX", phone: "0500000123", guest_confirmed: true };
 
   it("moves the appointment within its department, keeping the reference", async () => {
     const target = freeSlot("dr-derm-1", "2026-12-15");
@@ -304,7 +304,7 @@ describe("reschedule_appointment", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      appointment: { reference: "SDC-K7PX", status: "booked", doctor_id: "dr-derm-1", date: target.date, time: target.start.slice(11, 16) },
+      appointment: { reference: "DFC-K7PX", status: "booked", doctor_id: "dr-derm-1", date: target.date, time: target.start.slice(11, 16) },
       previous: { date: "2026-12-10", time: "17:00", doctor_id: "dr-derm-2" },
     });
     expect((await scheduling.getSlot(target.id))?.status).toBe("busy");
@@ -322,18 +322,18 @@ describe("reschedule_appointment", () => {
 
     expect(result).toMatchObject({ ok: false, error: "slot_taken" });
     expect(result.message).toContain("NOT moved");
-    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.time).toBe("17:00");
+    expect((await scheduling.findAppointmentByReference("DFC-K7PX"))?.time).toBe("17:00");
   });
 
   it("refuses to move a cancelled appointment", async () => {
-    await call("cancel_appointment", { reference: "SDC-K7PX", phone: "0500000123", guest_confirmed: true });
+    await call("cancel_appointment", { reference: "DFC-K7PX", phone: "0500000123", guest_confirmed: true });
     const result = await call("reschedule_appointment", { ...sara, new_slot_id: freeSlot("dr-derm-1", "2026-12-15").id });
     expect(result).toMatchObject({ ok: false, error: "not_booked" });
   });
 });
 
 describe("a yes only confirms what was read back", () => {
-  const sara = { reference: "SDC-K7PX", phone: "0500000123", guest_confirmed: true };
+  const sara = { reference: "DFC-K7PX", phone: "0500000123", guest_confirmed: true };
   const slot1640 = "slot-dr-derm-2-20261213-1640";
   const booking = (slotId: string) => ({ slot_id: slotId, patient_name: "Noura Al-Saud", phone: "0500000321", visit_reason: "Rash", guest_confirmed: true });
 
@@ -354,7 +354,7 @@ describe("a yes only confirms what was read back", () => {
       latestPatientMessage: "Is 16:40 free too? That would suit me better.",
     };
     expect(await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, asked)).toMatchObject({ ok: false, error: "not_confirmed" });
-    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.time).toBe("17:00");
+    expect((await scheduling.findAppointmentByReference("DFC-K7PX"))?.time).toBe("17:00");
 
     const readBack = { ...ctx, previousReply: "16:40 is free. Shall I move it from Thursday 17:00 to Sunday, December 13 at 4:40 PM?", latestPatientMessage: "Yes, please move it" };
     expect(await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, readBack)).toMatchObject({ ok: true });
@@ -370,7 +370,7 @@ describe("a yes only confirms what was read back", () => {
     const result = await call("reschedule_appointment", { ...sara, new_slot_id: slot1640 }, listed);
     expect(result).toMatchObject({ ok: false, error: "not_confirmed" });
     expect(result.message).toContain("offered several times");
-    expect((await scheduling.findAppointmentByReference("SDC-K7PX"))?.time).toBe("17:00");
+    expect((await scheduling.findAppointmentByReference("DFC-K7PX"))?.time).toBe("17:00");
   });
 
   it("accepts the appointment's own end time in a read-back", async () => {
@@ -396,7 +396,7 @@ describe("handoff_to_staff", () => {
       reason: "complaint about wait",
       urgency: "URGENT!!",
       summary_ar: "المريض يشتكي من طول الانتظار.",
-      patient_details: { name: "Omar", phone: "٠٥٠٠٠٠٠٤٥٦", appointment_reference: "SDC-M4QR" },
+      patient_details: { name: "Omar", phone: "٠٥٠٠٠٠٠٤٥٦", appointment_reference: "DFC-M4QR" },
     });
 
     expect(result).toMatchObject({ ok: true, ticket: { reason: "other", urgency: "normal", status: "open" } });
@@ -404,7 +404,7 @@ describe("handoff_to_staff", () => {
       summaryEn: "المريض يشتكي من طول الانتظار.",
       summaryAr: "المريض يشتكي من طول الانتظار.",
       phone: "+966500000456",
-      appointmentReference: "SDC-M4QR",
+      appointmentReference: "DFC-M4QR",
       sessionId: "session-1",
     });
   });

@@ -18,9 +18,9 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       ok: true,
-      clinic: "Seaside Demo Clinic, Jeddah",
+      clinic: "Demo Family Clinic, Jeddah",
       openTickets: 0,
-      hospitalSystem: { reachable: true, software: "Seaside Demo HIS 1.0.0", fhirVersion: "4.0.1" },
+      hospitalSystem: { reachable: true, software: "Demo HIS 1.0.0", fhirVersion: "4.0.1" },
     });
   });
 

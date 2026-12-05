@@ -163,7 +163,7 @@ export function argsMatch(expected: Record<string, unknown>, actual: Record<stri
   });
 }
 
-// Anything shaped like an appointment reference: SDC-7K2Q, and also made-up forms like SCD-874219.
+// Anything shaped like an appointment reference: DFC-7K2Q, and also made-up forms like SCD-874219.
 const REFERENCE_LIKE = /\b[A-Z]{3}-[A-Z0-9]{4,}\b/g;
 
 /**

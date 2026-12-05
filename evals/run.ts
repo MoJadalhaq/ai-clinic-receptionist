@@ -122,7 +122,7 @@ function takeSlotOnFirstBooking(inner: SchedulingSystem): SchedulingSystem {
           const other = await target.bookAppointment({
             slotId: request.slotId,
             patient: { kind: "new", name: "Another Patient", phone: "+966500000111" },
-            reference: "SDC-RG1X",
+            reference: "DFC-RG1X",
             reason: "Booked by another patient (eval rig)",
           });
           if (other.status !== "booked") throw new Error(`The rig could not take ${request.slotId}: ${other.status}`);

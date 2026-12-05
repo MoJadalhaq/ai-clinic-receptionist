@@ -1,9 +1,12 @@
 import { SHIFTS } from "../../seed/clinic.ts";
 import type { UiLanguage } from "../i18n/strings.ts";
 
-/** "08:00–13:00": a shift from the clinic's own data, the same data the hospital system is seeded from. */
+/**
+ * "08:00–13:00": a shift from the clinic's own data, the same data the hospital system is seeded from.
+ * Word joiners (U+2060) around the dash keep the range on one line: phones otherwise wrap after it.
+ */
 export function shiftRange(shift: keyof typeof SHIFTS): string {
-  return `${SHIFTS[shift].start}–${SHIFTS[shift].end}`;
+  return `${SHIFTS[shift].start}⁠–⁠${SHIFTS[shift].end}`;
 }
 
 // Arabic dates in the Gregorian calendar with Western digits, matching what the assistant writes.

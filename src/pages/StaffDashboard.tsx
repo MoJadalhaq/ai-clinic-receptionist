@@ -54,7 +54,7 @@ export function StaffDashboard() {
   const openTickets = overview.data?.tickets.filter((ticket) => ticket.status === "open").length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-neutral-50">
+    <div className="min-h-dvh bg-page">
       <Header page="staff" />
 
       <main className="mx-auto max-w-6xl px-4 py-6 tabular-nums lg:px-6">

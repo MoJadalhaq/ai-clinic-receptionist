@@ -9,7 +9,7 @@ import type { Coding } from "./types.ts";
 /** Our own code system for the clinic's departments. The URL only names the system; it doesn't need to resolve. */
 export const DEPARTMENT_SYSTEM = "https://clinic.jadalhaq.com/fhir/CodeSystem/departments";
 
-/** Who issues appointment references such as SDC-7K2Q: this receptionist. */
+/** Who issues appointment references such as DFC-7K2Q: this receptionist. */
 export const APPOINTMENT_REFERENCE_SYSTEM = "https://clinic.jadalhaq.com/fhir/sid/appointment-reference";
 
 export const SNOMED_SYSTEM = "http://snomed.info/sct";

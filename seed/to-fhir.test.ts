@@ -34,11 +34,12 @@ describe("the clinic in shares (for the Demo HIS reset)", () => {
 
   // Pins the demo clinic byte for byte. The evals, the docs and the tests depend on its exact slots
   // and appointments; a refactor for speed (as in Phase 6) must not change them. If the clinic is
-  // changed on purpose, update these with the new values.
+  // changed on purpose, update these with the new values (last: the rename to Demo Family Clinic, 2026-12-05,
+  // which changed only the name, the ids and the DFC- prefix; checked by comparing the output).
   it.each([
-    ["2026-12-01", "af846677c170ed18", "e6e14e0d8e8af0cb"],
-    ["2026-12-08", "461ef73f9ee2af5f", "93faff51447b11ef"],
-    ["2028-02-29", "cd638b53973ccb16", "e6620c1321d19e11"],
+    ["2026-12-01", "ce92009d162fdaa9", "cb48d9f0b6c501d7"],
+    ["2026-12-08", "01c76ac897b4c730", "f1a8d85d505e0806"],
+    ["2028-02-29", "da209aac7f67a4ef", "76c8fdd2e1fcb89a"],
   ])("is unchanged for %s", async (date, seedHash, fhirHash) => {
     const sha256 = async (value: unknown) => {
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
@@ -126,7 +127,7 @@ describe("calendar (Schedule and Slot)", () => {
 describe("appointments", () => {
   it("carry our reference as an identifier and point at the slot, patient, doctor and location", () => {
     const sara = ofType<Appointment>("Appointment").find((candidate) => candidate.id === "appt-seed-sara")!;
-    expect(sara.identifier).toEqual([{ system: APPOINTMENT_REFERENCE_SYSTEM, value: "SDC-K7PX" }]);
+    expect(sara.identifier).toEqual([{ system: APPOINTMENT_REFERENCE_SYSTEM, value: "DFC-K7PX" }]);
     expect(sara.status).toBe("booked");
     expect(sara.reasonCode).toEqual([{ text: "Skin rash on both arms" }]);
     expect(sara.minutesDuration).toBe(20);
@@ -134,7 +135,7 @@ describe("appointments", () => {
     expect(sara.participant.map((participant) => participant.actor.reference)).toEqual([
       "Patient/pat-seed-sara",
       "Practitioner/dr-derm-2",
-      "Location/seaside-jeddah",
+      "Location/family-clinic-jeddah",
     ]);
   });
 
@@ -157,7 +158,7 @@ describe("toTransactionBundles", () => {
 
   it("writes each resource with a PUT to its own readable id", () => {
     const first = bundles[0]!.entry![0]!;
-    expect(first.request).toEqual({ method: "PUT", url: "Organization/seaside-clinic" });
+    expect(first.request).toEqual({ method: "PUT", url: "Organization/family-clinic" });
   });
 
   it("lists every resource after the resources it points at", () => {

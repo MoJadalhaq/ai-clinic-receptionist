@@ -11,7 +11,7 @@ export function Bubble({ from, children }: { from: "patient" | "assistant"; chil
   const style =
     from === "patient"
       ? "self-end rounded-ee-sm bg-brand-700 text-white"
-      : "self-start rounded-ss-sm border border-neutral-200 bg-surface text-neutral-900";
+      : "self-start rounded-ss-sm bg-sage text-neutral-900";
   // A new message fades in from 6px below (200ms), instead of popping into place.
   // @starting-style (Tailwind's starting: variant) only applies when the element is first added.
   return (
@@ -23,9 +23,9 @@ export function Bubble({ from, children }: { from: "patient" | "assistant"; chil
   );
 }
 
-// Appointment references (SDC-7K2Q) and dates (2026-11-19) are kept in one piece: browsers may otherwise
+// Appointment references (DFC-7K2Q) and dates (2026-11-19) are kept in one piece: browsers may otherwise
 // wrap at a hyphen, and inside Arabic text the halves then land on different lines in the wrong order.
-const UNBREAKABLE = /(SDC-[A-Z0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/;
+const UNBREAKABLE = /(DFC-[A-Z0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/;
 
 /**
  * dir="auto" lets the browser pick the direction from a paragraph's first letter, so an Arabic
@@ -41,7 +41,7 @@ export function MessageText({ text }: { text: string }) {
           {paragraph.split(UNBREAKABLE).map((part, index) =>
             // split() with a capture group puts the matches at the odd positions.
             index % 2 === 1 ? (
-              <bdi key={index} dir="ltr" className={`whitespace-nowrap ${part.startsWith("SDC-") ? "font-mono font-semibold" : ""}`}>
+              <bdi key={index} dir="ltr" className={`whitespace-nowrap ${part.startsWith("DFC-") ? "font-mono font-semibold" : ""}`}>
                 {part}
               </bdi>
             ) : (

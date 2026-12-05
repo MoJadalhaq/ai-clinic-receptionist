@@ -1,10 +1,10 @@
-// Appointment references such as "SDC-7K2Q" (SDC = Seaside Demo Clinic).
+// Appointment references such as "DFC-7K2Q" (DFC = Demo Family Clinic).
 // The reference is stored in the hospital system as an Appointment identifier, not in our database.
 
 // No 0/O and no 1/I/L: those get mixed up when a code is read out on a call or typed from a screenshot.
 export const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 4;
-export const REFERENCE_PREFIX = "SDC-";
+export const REFERENCE_PREFIX = "DFC-";
 
 /**
  * A new random reference. FHIR servers don't enforce unique identifiers, so the booking tool

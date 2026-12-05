@@ -9,7 +9,7 @@ import { PARTS_OF_DAY } from "../domain/parts-of-day.ts";
 
 const isoDate = (description: string) => ({ type: "string", format: "date", description });
 const department = (description: string) => ({ type: "string", enum: [...DEPARTMENT_CODES], description });
-const reference = { type: "string", description: "The appointment reference, like SDC-7K2Q." };
+const reference = { type: "string", description: "The appointment reference, like DFC-7K2Q." };
 const phone = { type: "string", description: "The mobile number the appointment was booked with, as the patient gave it." };
 const confirmed = {
   type: "boolean",

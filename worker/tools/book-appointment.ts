@@ -111,7 +111,7 @@ async function slotTaken(ctx: ToolContext, doctor: Doctor, slotId: string, date:
   );
 }
 
-/** A reference such as SDC-7K2Q that the hospital system doesn't know yet. */
+/** A reference such as DFC-7K2Q that the hospital system doesn't know yet. */
 async function unusedReference(ctx: ToolContext): Promise<string> {
   const newReference = ctx.newReferenceCode ?? generateReferenceCode;
   for (let attempt = 1; attempt <= MAX_REFERENCE_ATTEMPTS; attempt++) {

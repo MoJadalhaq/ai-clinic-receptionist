@@ -41,7 +41,7 @@ Open **Behind the scenes** first (desktop: it sits beside the chat). **Type**, o
   for. Open one and show the JSON.
 - After message 2 it reads everything back and waits. It can't book yet: the booking tool refuses
   in the same message the phone number arrives, and until a read-back of that one appointment.
-- After message 3: the appointment card with a reference like `SDC-7K2Q`, and in the drawer
+- After message 3: the appointment card with a reference like `DFC-7K2Q`, and in the drawer
   `transaction: book`, a single Bundle that creates the Patient and the Appointment and marks the
   Slot busy, with `If-Match` on the slot's version.
 
@@ -73,7 +73,7 @@ ticket on the dashboard. The drawer stays empty: the AI wasn't called and nothin
 
 New chat, switch the chat to **English**, then **type**, one at a time:
 
-1. `I need to move my appointment SDC-K7PX, my phone is 0500000123. Do you have an evening next week?`
+1. `I need to move my appointment DFC-K7PX, my phone is 0500000123. Do you have an evening next week?`
 2. Pick one of the offered times: `16:40 would suit me, please.` (or whichever time it offered)
 3. `Yes, please move it`
 

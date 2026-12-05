@@ -162,11 +162,11 @@ describe("reset and the week's schedule", () => {
     const { status, body } = await call("GET", "/api/staff/schedule");
 
     expect(status).toBe(200);
-    expect(body.hospitalSystem).toBe("Seaside Demo HIS 1.0.0");
+    expect(body.hospitalSystem).toBe("Demo HIS 1.0.0");
     expect(body.days).toHaveLength(7);
     expect(body.days[0]).toBe(riyadhToday(new Date()));
     const derm2 = body.doctors.find((doctor: any) => doctor.id === "dr-derm-2");
-    const sara = derm2.appointments.find((appointment: any) => appointment.reference === "SDC-K7PX");
+    const sara = derm2.appointments.find((appointment: any) => appointment.reference === "DFC-K7PX");
     expect(sara).toMatchObject({ time: "17:00", patient: maskName("Sara Al-Mutairi") });
     expect(JSON.stringify(body)).not.toContain("Sara Al-Mutairi");
     const totals = body.doctors.flatMap((doctor: any) => doctor.days).reduce((sum: number, day: any) => sum + day.free + day.busy, 0);

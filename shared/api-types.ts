@@ -169,7 +169,7 @@ export interface StaffSchedule {
   ok: true;
   /** The 7 days shown, starting today: 'YYYY-MM-DD'. */
   days: string[];
-  /** Which hospital system answered: "Seaside Demo HIS 1.0.0", "HAPI FHIR Server 8.12.0"... */
+  /** Which hospital system answered: "Demo HIS 1.0.0", "HAPI FHIR Server 8.12.0"... */
   hospitalSystem: string;
   doctors: StaffDoctorWeek[];
 }

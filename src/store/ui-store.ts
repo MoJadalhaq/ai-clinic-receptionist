@@ -5,8 +5,19 @@ import type { UiLanguage } from "../i18n/strings.ts";
 const STORAGE_KEY = "ui-language";
 /** Same key as public/theme-init.js, which applies the theme before React starts. */
 const THEME_KEY = "ui-theme";
+/** Whether the clinic panel beside the chat is shown (wide screens). Remembered per browser. */
+const PANEL_KEY = "ui-clinic-panel";
 
 export type Theme = "light" | "dark";
+
+/** Open unless the visitor closed it. Storage can be blocked (private mode): then it starts open. */
+function savedPanelOpen(): boolean {
+  try {
+    return localStorage.getItem(PANEL_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
 
 /** The browser bar colour on phones: the header's surface colour. */
 const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#171717" };
@@ -51,6 +62,8 @@ interface UiState {
   /** Starts as whatever theme-init.js already applied, so React and the page agree from the first render. */
   theme: Theme;
   toggleTheme: () => void;
+  panelOpen: boolean;
+  togglePanel: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -76,6 +89,17 @@ export const useUiStore = create<UiState>((set) => ({
       }
       applyTheme(next);
       return { theme: next };
+    }),
+  panelOpen: savedPanelOpen(),
+  togglePanel: () =>
+    set(({ panelOpen }) => {
+      const next = !panelOpen;
+      try {
+        localStorage.setItem(PANEL_KEY, next ? "open" : "closed");
+      } catch {
+        // Not saved, but the switch still works for this visit.
+      }
+      return { panelOpen: next };
     }),
 }));
 
